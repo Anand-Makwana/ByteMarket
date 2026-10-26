@@ -1,4 +1,4 @@
-<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site.Master.cs" Inherits="ByteMarket.Site" %>
+﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site.Master.cs" Inherits="ByteMarket.Site" %>
 
 <!DOCTYPE html>
 <html lang="en">
@@ -6,7 +6,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <meta name="description" content="ByteMarket — Premium Digital Products Marketplace. Discover website templates, UI kits, vector icons, 3D graphics and themes." />
+    <meta name="description" content="ByteMarket â€” Premium Digital Products Marketplace. Discover website templates, UI kits, vector icons, 3D graphics and themes." />
     <meta name="author" content="ByteMarket" />
     <meta name="theme-color" content="#ffffff" />
     <title><%: Page.Title %> - ByteMarket Digital Products</title>
@@ -17,7 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
     <!-- ByteMarket Light Mode Design System -->
-    <link href="~/css/style.css" rel="stylesheet" type="text/css" />
+    <link href="~/css/style.css?v=2" rel="stylesheet" type="text/css" />
 
     <!-- Vector SVG Icons -->
     <script src='<%= ResolveUrl("~/js/icons.js") %>'></script>
@@ -219,3 +219,4 @@
     </asp:ContentPlaceHolder>
 </body>
 </html>
+
