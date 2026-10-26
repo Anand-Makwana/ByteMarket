@@ -66,6 +66,7 @@
     <Content Include="Products.aspx" />
     <Content Include="ProductDetails.aspx" />
     <Content Include="Login.aspx" />
+    <Content Include="Register.aspx" />
     <Content Include="User\BuyerDashboard.aspx" />
     <Content Include="User\Cart.aspx" />
     <Content Include="User\Wishlist.aspx" />
@@ -126,6 +127,13 @@
     </Compile>
     <Compile Include="Login.aspx.designer.cs">
       <DependentUpon>Login.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Register.aspx.cs">
+      <DependentUpon>Register.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Register.aspx.designer.cs">
+      <DependentUpon>Register.aspx</DependentUpon>
     </Compile>
     <Compile Include="User\BuyerDashboard.aspx.cs">
       <DependentUpon>BuyerDashboard.aspx</DependentUpon>
