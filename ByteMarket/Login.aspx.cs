@@ -34,7 +34,7 @@ namespace ByteMarket
             {
                 getcon();
 
-                // Check if email already registered
+                // Check if email already registered in user_tbl
                 cmd = new SqlCommand("SELECT COUNT(*) FROM user_tbl WHERE Email='" + txtregemail.Text.Trim() + "'", con);
                 int exist = Convert.ToInt32(cmd.ExecuteScalar());
 
@@ -44,40 +44,37 @@ namespace ByteMarket
                     return;
                 }
 
-                // 1. First insert into user_tbl
-                string qryUser = "INSERT INTO user_tbl(Name, Email, Password, Role, Mobile, City) VALUES('" 
-                    + txtregname.Text.Trim() + "', '" 
+                // 1. Insert into normalized user_tbl (Credentials & Role only)
+                string qryUser = "INSERT INTO user_tbl(Email, Password, Role) VALUES('" 
                     + txtregemail.Text.Trim() + "', '" 
                     + txtregpass.Text.Trim() + "', '" 
-                    + ddlrole.SelectedValue + "', '" 
-                    + txtregmobile.Text.Trim() + "', '" 
-                    + txtregcity.Text.Trim() + "'); SELECT SCOPE_IDENTITY();";
+                    + ddlrole.SelectedValue + "'); SELECT SCOPE_IDENTITY();";
 
                 cmd = new SqlCommand(qryUser, con);
                 int newUserId = Convert.ToInt32(cmd.ExecuteScalar());
 
-                // 2. Then insert into respective self table (buyer_tbl or seller_tbl)
+                // 2. Insert profile details into respective role table (buyer_tbl or seller_tbl)
+                string mobile = string.IsNullOrEmpty(txtregmobile.Text) ? "-" : txtregmobile.Text.Trim();
+                string city = string.IsNullOrEmpty(txtregcity.Text) ? "-" : txtregcity.Text.Trim();
+
                 if (ddlrole.SelectedValue == "Buyer")
                 {
-                    string qryBuyer = "INSERT INTO buyer_tbl(User_Id, FullName, Email, Mobile, City) VALUES(" 
+                    string qryBuyer = "INSERT INTO buyer_tbl(User_Id, FullName, Mobile, City) VALUES(" 
                         + newUserId + ", '" 
                         + txtregname.Text.Trim() + "', '" 
-                        + txtregemail.Text.Trim() + "', '" 
-                        + txtregmobile.Text.Trim() + "', '" 
-                        + txtregcity.Text.Trim() + "')";
+                        + mobile + "', '" 
+                        + city + "')";
 
                     cmd = new SqlCommand(qryBuyer, con);
                     cmd.ExecuteNonQuery();
                 }
                 else if (ddlrole.SelectedValue == "Seller")
                 {
-                    string qrySeller = "INSERT INTO seller_tbl(User_Id, FullName, StoreName, Email, Mobile, City) VALUES(" 
+                    string qrySeller = "INSERT INTO seller_tbl(User_Id, FullName, Mobile, City) VALUES(" 
                         + newUserId + ", '" 
                         + txtregname.Text.Trim() + "', '" 
-                        + txtregname.Text.Trim() + " Store', '" 
-                        + txtregemail.Text.Trim() + "', '" 
-                        + txtregmobile.Text.Trim() + "', '" 
-                        + txtregcity.Text.Trim() + "')";
+                        + mobile + "', '" 
+                        + city + "')";
 
                     cmd = new SqlCommand(qrySeller, con);
                     cmd.ExecuteNonQuery();
@@ -109,39 +106,56 @@ namespace ByteMarket
 
                 if (count > 0)
                 {
-                    cmd = new SqlCommand("SELECT User_Id, Name, Role FROM user_tbl WHERE Email='" + txteml.Text.Trim() + "' AND Password='" + txtpass.Text.Trim() + "'", con);
+                    // Fetch User_Id and Role from user_tbl
+                    cmd = new SqlCommand("SELECT User_Id, Role FROM user_tbl WHERE Email='" + txteml.Text.Trim() + "' AND Password='" + txtpass.Text.Trim() + "'", con);
                     SqlDataReader dr = cmd.ExecuteReader();
+
+                    string uid = "";
+                    string role = "";
 
                     if (dr.Read())
                     {
-                        Session["uid"] = dr["User_Id"].ToString();
-                        Session["user"] = dr["Name"].ToString();
-                        Session["email"] = txteml.Text.Trim();
-                        string role = dr["Role"].ToString();
-                        Session["role"] = role;
+                        uid = dr["User_Id"].ToString();
+                        role = dr["Role"].ToString();
+                    }
+                    dr.Close();
 
-                        dr.Close();
+                    // Fetch FullName from respective normalized table (buyer_tbl or seller_tbl)
+                    string displayName = txteml.Text.Trim();
 
-                        if (role == "Buyer")
-                        {
-                            Response.Redirect("User/BuyerDashboard.aspx");
-                        }
-                        else if (role == "Seller")
-                        {
-                            Response.Redirect("Seller/SellerDashboard.aspx");
-                        }
-                        else if (role == "Admin")
-                        {
-                            Response.Redirect("Admin/AdminDashboard.aspx");
-                        }
-                        else
-                        {
-                            Response.Redirect("User/BuyerDashboard.aspx");
-                        }
+                    if (role == "Buyer")
+                    {
+                        cmd = new SqlCommand("SELECT FullName FROM buyer_tbl WHERE User_Id=" + uid, con);
+                        object nameObj = cmd.ExecuteScalar();
+                        if (nameObj != null) displayName = nameObj.ToString();
+                    }
+                    else if (role == "Seller")
+                    {
+                        cmd = new SqlCommand("SELECT FullName FROM seller_tbl WHERE User_Id=" + uid, con);
+                        object nameObj = cmd.ExecuteScalar();
+                        if (nameObj != null) displayName = nameObj.ToString();
+                    }
+
+                    Session["uid"] = uid;
+                    Session["user"] = displayName;
+                    Session["email"] = txteml.Text.Trim();
+                    Session["role"] = role;
+
+                    if (role == "Buyer")
+                    {
+                        Response.Redirect("User/BuyerDashboard.aspx");
+                    }
+                    else if (role == "Seller")
+                    {
+                        Response.Redirect("Seller/SellerDashboard.aspx");
+                    }
+                    else if (role == "Admin")
+                    {
+                        Response.Redirect("Admin/AdminDashboard.aspx");
                     }
                     else
                     {
-                        dr.Close();
+                        Response.Redirect("User/BuyerDashboard.aspx");
                     }
                 }
                 else
