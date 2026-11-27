@@ -25,10 +25,10 @@
             <!-- Left Sidebar Navigation -->
             <aside class="dashboard-nav-card">
                 <div class="dash-user-header">
-                    <div class="dash-avatar-lg" id="dashAvatar">AR</div>
+                    <div class="dash-avatar-lg" id="dashAvatar"><%= BuyerAvatar %></div>
                     <div>
-                        <div style="font-weight: 800; color: var(--text-main); font-size: 1.1rem;" id="dashUserName">Alex Rivera</div>
-                        <div style="font-size: 0.82rem; color: var(--text-muted);" id="dashUserEmail">alex.rivera@example.com</div>
+                        <div style="font-weight: 800; color: var(--text-main); font-size: 1.1rem;" id="dashUserName"><%= BuyerName %></div>
+                        <div style="font-size: 0.82rem; color: var(--text-muted);" id="dashUserEmail"><%= BuyerEmail %></div>
                         <span class="badge badge-teal" style="margin-top: 6px;">Verified Buyer</span>
                     </div>
                 </div>
@@ -178,19 +178,24 @@
                         </div>
 
                         <div style="max-width: 600px;">
-                            <div class="form-group">
+                            <asp:Label ID="lblProfileMsg" runat="server" Font-Bold="true"></asp:Label>
+                            <div class="form-group" style="margin-top: 10px;">
                                 <label class="form-label">Full Name</label>
-                                <input type="text" class="form-control" id="profileNameInput" value="Alex Rivera" />
+                                <asp:TextBox ID="txtBuyerName" runat="server" CssClass="form-control"></asp:TextBox>
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Email Address</label>
-                                <input type="email" class="form-control" id="profileEmailInput" value="alex.rivera@example.com" />
+                                <label class="form-label">Email Address (Login)</label>
+                                <asp:TextBox ID="txtBuyerEmail" runat="server" CssClass="form-control" ReadOnly="true"></asp:TextBox>
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Country / Region</label>
-                                <input type="text" class="form-control" value="United States" />
+                                <label class="form-label">Mobile Number</label>
+                                <asp:TextBox ID="txtBuyerMobile" runat="server" CssClass="form-control"></asp:TextBox>
                             </div>
-                            <button type="button" class="btn btn-primary" onclick="saveProfileChanges(event)">Save Changes</button>
+                            <div class="form-group">
+                                <label class="form-label">City</label>
+                                <asp:TextBox ID="txtBuyerCity" runat="server" CssClass="form-control"></asp:TextBox>
+                            </div>
+                            <asp:Button ID="btnSaveProfile" runat="server" Text="Save Changes" CssClass="btn btn-primary" OnClick="btnSaveProfile_Click" />
                         </div>
                     </div>
                 </div>
@@ -245,11 +250,11 @@
 
         document.addEventListener('DOMContentLoaded', function () {
             const user = ByteMarketStore.getUser();
-            document.getElementById('dashUserName').textContent = user.name;
-            document.getElementById('dashUserEmail').textContent = user.email || 'alex.rivera@example.com';
-            document.getElementById('dashAvatar').textContent = user.avatarText || 'AR';
-            document.getElementById('profileNameInput').value = user.name;
-            document.getElementById('profileEmailInput').value = user.email || 'alex.rivera@example.com';
+            // document.getElementById('dashUserName').textContent = user.name;
+            // document.getElementById('dashUserEmail').textContent = user.email;
+            // document.getElementById('dashAvatar').textContent = user.avatarText;
+            // document.getElementById('profileNameInput').value = user.name;
+            // document.getElementById('profileEmailInput').value = user.email;
 
             renderPurchases();
 
