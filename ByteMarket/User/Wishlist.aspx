@@ -22,120 +22,65 @@
     <div class="container section-py-sm">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
             <div>
-                You have <strong id="wishlistCountDisplay" style="color: var(--text-main);">0</strong> items saved.
+                You have <strong style="color: var(--text-main);"><asp:Label ID="lblWishCount" runat="server" Text="0"></asp:Label></strong> items saved in your wishlist.
             </div>
             <div style="display: flex; gap: 10px;">
                 <a href='<%= ResolveUrl("~/Products.aspx") %>' class="btn btn-outline btn-sm">Explore More Products</a>
-                <button type="button" class="btn btn-teal btn-sm" id="addAllToCartBtn">
-                    <span style="display: inline-flex; align-items: center; gap: 6px;">
-                        <script>document.write(ByteIcons.cart);</script> Add All to Cart
-                    </span>
-                </button>
             </div>
         </div>
 
-        <!-- Wishlist Grid -->
-        <div class="products-grid" id="wishlistProductsGrid">
-            <!-- Dynamic Cards -->
-        </div>
+        <asp:Label ID="lblMsg" runat="server" Font-Bold="true"></asp:Label>
+
+        <!-- Dynamic Repeater for Wishlist Items -->
+        <asp:Repeater ID="rptWishlist" runat="server" OnItemCommand="rptWishlist_ItemCommand">
+            <HeaderTemplate>
+                <div class="products-grid">
+            </HeaderTemplate>
+            <ItemTemplate>
+                <div class="product-card">
+                    <div class="product-thumb">
+                        <div style="height: 180px; background: linear-gradient(135deg, #4f46e5, #06b6d4); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-size: 1.1rem; padding: 15px; text-align: center;">
+                            <%# Eval("Title") %>
+                        </div>
+                        <div class="thumb-actions">
+                            <asp:LinkButton ID="btnRemove" runat="server" CommandName="RemoveWish" CommandArgument='<%# Eval("Wishlist_Id") %>' CssClass="action-icon-btn active" ToolTip="Remove from Wishlist" style="background: rgba(239, 68, 68, 0.9); color: white;">
+                                &#10005;
+                            </asp:LinkButton>
+                        </div>
+                        <span class="category-tag-badge"><%# Eval("Category") %></span>
+                    </div>
+                    <div class="product-content">
+                        <h3 class="product-title" style="font-size: 1rem; margin-bottom: 8px;">
+                            <a href='<%# ResolveUrl("~/ProductDetails.aspx?id=" + Eval("Product_Id")) %>'>
+                                <%# Eval("Title") %>
+                            </a>
+                        </h3>
+                        <div class="product-meta-row" style="margin-top: 12px; display: flex; justify-content: space-between; align-items: center;">
+                            <div class="product-price">
+                                $<%# Eval("Price", "{0:N2}") %>
+                            </div>
+                            <asp:LinkButton ID="btnAddToCart" runat="server" CommandName="AddToCart" CommandArgument='<%# Eval("Product_Id") %>' CssClass="btn btn-primary btn-sm">
+                                Add to Cart
+                            </asp:LinkButton>
+                        </div>
+                    </div>
+                </div>
+            </ItemTemplate>
+            <FooterTemplate>
+                </div>
+            </FooterTemplate>
+        </asp:Repeater>
 
         <!-- Empty Wishlist State -->
-        <div id="emptyWishlistState" style="display: none; text-align: center; padding: 70px 20px; background: #ffffff; border: 1px dashed var(--border-color); border-radius: var(--radius-xl); max-width: 680px; margin: 0 auto;">
-            <div style="width: 80px; height: 80px; margin: 0 auto 20px auto; background: var(--danger-light); color: var(--danger); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
-                <script>document.write(ByteIcons.heart);</script>
+        <asp:Panel ID="pnlEmpty" runat="server" Visible="false" style="text-align: center; padding: 70px 20px; background: #ffffff; border: 1px dashed var(--border-color); border-radius: var(--radius-xl); max-width: 680px; margin: 0 auto;">
+            <div style="width: 80px; height: 80px; margin: 0 auto 20px auto; background: var(--danger-light); color: var(--danger); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem;">
+                &hearts;
             </div>
             <h2 style="margin-bottom: 10px;">Your Wishlist is Empty</h2>
             <p style="color: var(--text-muted); max-width: 440px; margin: 0 auto 28px auto;">
-                Explore thousands of website templates, 3D graphics, and icon packs, and click the heart icon on any card to save it here.
+                Explore thousands of website templates, 3D graphics, and icon packs to save items here.
             </p>
-            <a href='<%= ResolveUrl("~/Products.aspx") %>' class="btn btn-primary btn-lg">Browse Trending Products</a>
-        </div>
+            <a href='<%= ResolveUrl("~/Products.aspx") %>' class="btn btn-primary btn-lg">Browse Products</a>
+        </asp:Panel>
     </div>
-</asp:Content>
-
-<asp:Content ID="Content3" ContentPlaceHolderID="ScriptsContent" runat="server">
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            renderWishlist();
-
-            document.getElementById('addAllToCartBtn').addEventListener('click', function (e) {
-                e.preventDefault();
-                const ids = ByteMarketStore.getWishlist();
-                if (ids.length === 0) {
-                    ByteMarketStore.showToast('Your wishlist is empty!', 'warning');
-                    return;
-                }
-                ids.forEach(id => {
-                    ByteMarketStore.addToCart(id, 'Standard License', 1);
-                });
-                ByteMarketStore.showToast('All items added to your cart!', 'success');
-            });
-
-            window.addEventListener('bytemarket:wishlistUpdated', renderWishlist);
-        });
-
-        function renderWishlist() {
-            const ids = ByteMarketStore.getWishlist();
-            const grid = document.getElementById('wishlistProductsGrid');
-            const empty = document.getElementById('emptyWishlistState');
-            const countDisplay = document.getElementById('wishlistCountDisplay');
-            const base = ByteMarketStore.getBaseUrl();
-
-            countDisplay.textContent = ids.length;
-
-            if (ids.length === 0) {
-                grid.innerHTML = '';
-                empty.style.display = 'block';
-                return;
-            }
-
-            empty.style.display = 'none';
-
-            const products = ids.map(id => ByteMarketStore.getProductById(id)).filter(p => p !== undefined);
-
-            grid.innerHTML = products.map(p => {
-                return `
-                    <div class="product-card" id="wishcard-${p.id}">
-                        <div class="product-thumb">
-                            <img src="${p.image}" alt="${p.title}" />
-                            <div class="thumb-actions">
-                                <button type="button" class="action-icon-btn active" title="Remove from Wishlist" onclick="removeWishItem(${p.id}, event)">
-                                    ${ByteIcons.heartFilled}
-                                </button>
-                            </div>
-                            <span class="category-tag-badge">${p.category}</span>
-                        </div>
-                        <div class="product-content">
-                            <div class="product-author">By ${p.author}</div>
-                            <h3 class="product-title">
-                                <a href="${base}ProductDetails.aspx?id=${p.id}">${p.title}</a>
-                            </h3>
-                            <div class="product-rating">
-                                <span style="display: inline-flex; align-items: center;">${ByteIcons.star}</span>
-                                <span class="rating-score">${p.rating || '4.9'}</span>
-                                <span class="rating-count">(${p.reviewsCount || 50})</span>
-                            </div>
-                            <div class="product-footer">
-                                <div class="product-price">
-                                    $${p.price.toFixed(2)}
-                                </div>
-                                <button type="button" class="cart-add-btn" onclick="ByteMarketStore.addToCart(${p.id}, 'Standard License', 1, event)">
-                                    <span style="display: inline-flex; align-items: center; gap: 4px;">${ByteIcons.cart} Add</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function removeWishItem(id, event) {
-            if (event) {
-                event.preventDefault();
-                event.stopPropagation();
-            }
-            ByteMarketStore.toggleWishlist(id, event);
-            renderWishlist();
-        }
-    </script>
 </asp:Content>
