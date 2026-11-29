@@ -39,9 +39,7 @@
             <ItemTemplate>
                 <div class="product-card">
                     <div class="product-thumb">
-                        <div style="height: 180px; background: linear-gradient(135deg, #4f46e5, #06b6d4); display: flex; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-size: 1.1rem; padding: 15px; text-align: center;">
-                            <%# Eval("Title") %>
-                        </div>
+                        <img src='<%# GetProductImage(Eval("Product_Id")) %>' alt='<%# Eval("Title") %>' style="width: 100%; height: 180px; object-fit: cover; display: block;" />
                         <div class="thumb-actions">
                             <asp:LinkButton ID="btnRemove" runat="server" CommandName="RemoveWish" CommandArgument='<%# Eval("Wishlist_Id") %>' CssClass="action-icon-btn active" ToolTip="Remove from Wishlist" style="background: rgba(239, 68, 68, 0.9); color: white;">
                                 &#10005;
