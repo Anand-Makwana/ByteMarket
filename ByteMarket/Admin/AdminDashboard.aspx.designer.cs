@@ -2,5 +2,10 @@ namespace ByteMarket
 {
     public partial class AdminDashboard
     {
+        protected global::System.Web.UI.WebControls.Label lblAdminMsg;
+        protected global::System.Web.UI.WebControls.Repeater rptModeration;
+        protected global::System.Web.UI.WebControls.Repeater rptCategories;
+        protected global::System.Web.UI.WebControls.Repeater rptUsers;
+        protected global::System.Web.UI.WebControls.Repeater rptAdminOrders;
     }
 }
