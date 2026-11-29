@@ -74,6 +74,7 @@
     <Content Include="Register.aspx" />
     <Content Include="User\BuyerDashboard.aspx" />
     <Content Include="User\Cart.aspx" />
+    <Content Include="User\Checkout.aspx" />
     <Content Include="User\Wishlist.aspx" />
     <Content Include="Seller\SellerDashboard.aspx" />
     <Content Include="Admin\AdminDashboard.aspx" />
@@ -111,6 +112,13 @@
     </Compile>
     <Compile Include="ProductDetails.aspx.designer.cs">
       <DependentUpon>ProductDetails.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="User\Checkout.aspx.cs">
+      <DependentUpon>Checkout.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="User\Checkout.aspx.designer.cs">
+      <DependentUpon>Checkout.aspx</DependentUpon>
     </Compile>
     <Compile Include="User\Cart.aspx.cs">
       <DependentUpon>Cart.aspx</DependentUpon>

@@ -221,7 +221,7 @@
 
     <!-- Global Core Scripts -->
     <script src='<%= ResolveUrl("~/js/products-data.js") %>'></script>
-    <script src='<%= ResolveUrl("~/js/main.js?v=1795966821") %>'></script>
+    <script src='<%= ResolveUrl("~/js/main.js?v=1795969499") %>'></script>
 
     <asp:ContentPlaceHolder ID="ScriptsContent" runat="server">
     </asp:ContentPlaceHolder>

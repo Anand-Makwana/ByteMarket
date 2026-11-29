@@ -29,10 +29,10 @@
             <!-- Left Sidebar Navigation -->
             <aside class="dashboard-nav-card">
                 <div class="dash-user-header">
-                    <div class="dash-avatar-lg" style="background: linear-gradient(135deg, var(--accent-purple), var(--primary));">MV</div>
+                    <div class="dash-avatar-lg" style="background: linear-gradient(135deg, var(--accent-purple), var(--primary));"><%= SellerAvatar %></div>
                     <div>
-                        <div style="font-weight: 800; color: var(--text-main); font-size: 1.1rem;">Marcus Vance</div>
-                        <div style="font-size: 0.82rem; color: var(--text-muted);">marcus.vance@example.com</div>
+                        <div style="font-weight: 800; color: var(--text-main); font-size: 1.1rem;"><%= SellerName %></div>
+                        <div style="font-size: 0.82rem; color: var(--text-muted);"><%= SellerEmail %></div>
                         <span class="badge badge-purple" style="margin-top: 6px;">Elite Author</span>
                     </div>
                 </div>

@@ -54,34 +54,34 @@
 
             <!-- Main Dashboard Panels -->
             <main>
-                <!-- Key Stats -->
-                <div class="dash-stats-grid">
+                <!-- Key Stats (Visible only on Overview) -->
+                <div class="dash-stats-grid" id="overviewStatsGrid">
                     <div class="stat-card">
                         <div class="stat-icon purple"><script>document.write(ByteIcons.download);</script></div>
                         <div>
                             <div class="stat-info-title">Active Downloads</div>
-                            <div class="stat-info-val" id="statDownloads">3</div>
+                            <div class="stat-info-val"><%= ActiveDownloadsCount %></div>
                         </div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon teal"><script>document.write(ByteIcons.file);</script></div>
                         <div>
                             <div class="stat-info-title">Completed Orders</div>
-                            <div class="stat-info-val" id="statOrders">3</div>
+                            <div class="stat-info-val"><%= CompletedOrdersCount %></div>
                         </div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon green"><script>document.write(ByteIcons.bolt);</script></div>
                         <div>
                             <div class="stat-info-title">Total Invested</div>
-                            <div class="stat-info-val">$96.00</div>
+                            <div class="stat-info-val">$<%= TotalInvested.ToString("N2") %></div>
                         </div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon orange"><script>document.write(ByteIcons.key);</script></div>
                         <div>
                             <div class="stat-info-title">License Keys</div>
-                            <div class="stat-info-val">3 Active</div>
+                            <div class="stat-info-val"><%= CompletedOrdersCount %> Active</div>
                         </div>
                     </div>
                 </div>
@@ -118,13 +118,29 @@
                                     <th>Product Details</th>
                                     <th>Amount</th>
                                     <th>Status</th>
-                                    <th>Invoice</th>
+                                    <th>Action</th>
                                 </tr>
                             </thead>
-                            <tbody id="overviewOrdersTableBody">
-                                <!-- Injected by script -->
+                            <tbody>
+                                <asp:Repeater ID="rptOrders" runat="server">
+                                    <ItemTemplate>
+                                        <tr>
+                                            <td style="font-weight: 700; color: var(--text-main);">#BM-<%# Eval("Order_Id") %></td>
+                                            <td style="color: var(--text-muted); font-size: 0.85rem;"><%# Eval("OrderDate", "{0:MMM dd, yyyy}") %></td>
+                                            <td style="font-weight: 600;"><%# Eval("Title") %> (<%# Eval("Category") %>)</td>
+                                            <td style="font-weight: 700;">$<%# (Convert.ToDecimal(Eval("Price")) * Convert.ToInt32(Eval("Quantity"))).ToString("N2") %></td>
+                                            <td><span class="badge badge-teal"><%# Eval("Status") %></span></td>
+                                            <td>
+                                                <button type="button" class="btn btn-outline btn-sm" onclick="alert('Digital package downloaded successfully!')">Download</button>
+                                            </td>
+                                        </tr>
+                                    </ItemTemplate>
+                                </asp:Repeater>
                             </tbody>
                         </table>
+                        <asp:Panel ID="pnlNoOrders" runat="server" style="padding: 24px; text-align: center; color: var(--text-muted);">
+                            No orders placed yet. Browse marketplace to find great templates!
+                        </asp:Panel>
                     </div>
                 </div>
 
@@ -156,17 +172,34 @@
                                 <tr>
                                     <th>Order ID</th>
                                     <th>Purchased Date</th>
-                                    <th>Items</th>
+                                    <th>Product Details</th>
                                     <th>License</th>
                                     <th>Total Paid</th>
                                     <th>Status</th>
                                     <th>Action</th>
                                 </tr>
                             </thead>
-                            <tbody id="fullOrdersTableBody">
-                                <!-- Injected by script -->
+                            <tbody>
+                                <asp:Repeater ID="rptFullOrders" runat="server">
+                                    <ItemTemplate>
+                                        <tr>
+                                            <td style="font-weight: 700; color: var(--text-main);">#BM-<%# Eval("Order_Id") %></td>
+                                            <td style="color: var(--text-muted); font-size: 0.85rem;"><%# Eval("OrderDate", "{0:MMM dd, yyyy}") %></td>
+                                            <td style="font-weight: 600;"><%# Eval("Title") %> (<%# Eval("Category") %>)</td>
+                                            <td><span class="badge badge-purple" style="font-size: 0.72rem;"><%# Eval("License") %></span></td>
+                                            <td style="font-weight: 700;">$<%# (Convert.ToDecimal(Eval("Price")) * Convert.ToInt32(Eval("Quantity"))).ToString("N2") %></td>
+                                            <td><span class="badge badge-teal"><%# Eval("Status") %></span></td>
+                                            <td>
+                                                <button type="button" class="btn btn-outline btn-sm" onclick="alert('Digital package downloaded successfully!')">Download</button>
+                                            </td>
+                                        </tr>
+                                    </ItemTemplate>
+                                </asp:Repeater>
                             </tbody>
                         </table>
+                        <asp:Panel ID="pnlNoFullOrders" runat="server" style="padding: 24px; text-align: center; color: var(--text-muted);">
+                            No orders placed yet. Browse marketplace to find great templates!
+                        </asp:Panel>
                     </div>
                 </div>
 
@@ -340,9 +373,27 @@
             const target = document.getElementById('buyer-' + tabName);
             if (target) target.style.display = 'block';
 
+            // Show Key Stats ONLY when Overview is active
+            const stats = document.getElementById('overviewStatsGrid');
+            if (stats) {
+                stats.style.display = (tabName === 'overview') ? 'grid' : 'none';
+            }
+
             if (itemEl) {
                 document.querySelectorAll('.dash-nav-item').forEach(i => i.classList.remove('active'));
                 itemEl.classList.add('active');
+            } else {
+                const navLinks = {
+                    'overview': 0,
+                    'downloads': 1,
+                    'orders': 2,
+                    'profile': 3
+                };
+                const items = document.querySelectorAll('.dash-nav-item');
+                if (navLinks[tabName] !== undefined && items[navLinks[tabName]]) {
+                    items.forEach(i => i.classList.remove('active'));
+                    items[navLinks[tabName]].classList.add('active');
+                }
             }
         }
 

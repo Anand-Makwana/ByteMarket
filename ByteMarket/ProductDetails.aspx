@@ -234,15 +234,18 @@
                 e.preventDefault();
                 e.stopPropagation();
                 const licenseName = selectedLicense;
-                ByteMarketStore.addToCart(currentProduct.id, licenseName, 1, e);
+                const activePrice = selectedLicense === 'Extended License' ? (currentBasePrice * 3.2) : currentBasePrice;
+                ByteMarketStore.addToCart(currentProduct.id, licenseName, 1, e, null, activePrice);
             });
 
             document.getElementById('btnBuyNow').addEventListener('click', function (e) {
                 e.preventDefault();
                 e.stopPropagation();
-                const licenseName = selectedLicense;
-                ByteMarketStore.addToCart(currentProduct.id, licenseName, 1, e);
-                window.location.href = ByteMarketStore.getBaseUrl() + 'User/Cart.aspx';
+                const licenseName = encodeURIComponent(selectedLicense);
+                const activePrice = selectedLicense === 'Extended License' ? (currentBasePrice * 3.2) : currentBasePrice;
+                const title = encodeURIComponent(currentProduct.title || 'Digital Product');
+                const cat = encodeURIComponent(currentProduct.category || 'General');
+                window.location.href = ByteMarketStore.getBaseUrl() + 'User/Checkout.aspx?buyNow=1&pid=' + currentProduct.id + '&title=' + title + '&category=' + cat + '&price=' + Number(activePrice).toFixed(2) + '&license=' + licenseName;
             });
 
             const wishBtn = document.getElementById('btnWishlistToggle');

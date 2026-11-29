@@ -18,6 +18,10 @@ namespace ByteMarket
         public string BuyerEmail = "";
         public string BuyerAvatar = "AR";
 
+        public int CompletedOrdersCount = 0;
+        public decimal TotalInvested = 0;
+        public int ActiveDownloadsCount = 0;
+
         void getcon()
         {
             con = new SqlConnection(s);
@@ -38,6 +42,7 @@ namespace ByteMarket
             if (!IsPostBack)
             {
                 fillbuyerprofile();
+                fillordersandstats();
             }
         }
 
@@ -81,10 +86,61 @@ namespace ByteMarket
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 lblProfileMsg.Text = "Error loading profile.";
                 lblProfileMsg.ForeColor = System.Drawing.Color.Red;
+            }
+            finally
+            {
+                if (con != null && con.State == ConnectionState.Open)
+                {
+                    con.Close();
+                }
+            }
+        }
+
+        void fillordersandstats()
+        {
+            try
+            {
+                getcon();
+                string uid = Session["uid"].ToString();
+
+                // 1. Fetch Stats from orders_tbl
+                cmd = new SqlCommand("SELECT COUNT(*) AS OrderCount, ISNULL(SUM(Price * Quantity), 0) AS TotalAmount FROM orders_tbl WHERE User_Id=" + uid, con);
+                SqlDataReader dr = cmd.ExecuteReader();
+                if (dr.Read())
+                {
+                    CompletedOrdersCount = Convert.ToInt32(dr["OrderCount"]);
+                    TotalInvested = Convert.ToDecimal(dr["TotalAmount"]);
+                    ActiveDownloadsCount = CompletedOrdersCount;
+                }
+                dr.Close();
+
+                // 2. Fetch Orders for Overview and All Orders Repeaters
+                da = new SqlDataAdapter("SELECT * FROM orders_tbl WHERE User_Id=" + uid + " ORDER BY Order_Id DESC", con);
+                ds = new DataSet();
+                da.Fill(ds);
+
+                if (ds.Tables[0].Rows.Count > 0)
+                {
+                    rptOrders.DataSource = ds;
+                    rptOrders.DataBind();
+                    pnlNoOrders.Visible = false;
+
+                    rptFullOrders.DataSource = ds;
+                    rptFullOrders.DataBind();
+                    pnlNoFullOrders.Visible = false;
+                }
+                else
+                {
+                    pnlNoOrders.Visible = true;
+                    pnlNoFullOrders.Visible = true;
+                }
+            }
+            catch (Exception)
+            {
             }
             finally
             {
@@ -102,7 +158,6 @@ namespace ByteMarket
                 getcon();
                 string uid = Session["uid"].ToString();
 
-                // Check if buyer row exists
                 cmd = new SqlCommand("SELECT COUNT(*) FROM buyer_tbl WHERE User_Id=" + uid, con);
                 int count = Convert.ToInt32(cmd.ExecuteScalar());
 
@@ -124,7 +179,7 @@ namespace ByteMarket
 
                 fillbuyerprofile();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 lblProfileMsg.Text = "Unable to update profile. Please try again.";
                 lblProfileMsg.ForeColor = System.Drawing.Color.Red;

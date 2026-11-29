@@ -45,7 +45,7 @@ const ByteMarketStore = {
     return products.find(p => Number(p.id) === Number(id)) || products[0];
   },
 
-  addToCart: function(productId, license = 'Standard License', qty = 1, event = null) {
+  addToCart: function(productId, license = 'Standard License', qty = 1, event = null, callback = null, customPrice = null) {
     if (event) {
       event.preventDefault();
       event.stopPropagation();
@@ -53,7 +53,11 @@ const ByteMarketStore = {
     const product = this.getProductById(productId) || {};
     const title = encodeURIComponent(product.title || 'Digital Product');
     const category = encodeURIComponent(product.category || 'General');
-    const price = encodeURIComponent(product.price || '19.00');
+    let itemPrice = customPrice !== null ? customPrice : (product.price || 19.00);
+    if (license === 'Extended License' && customPrice === null) {
+      itemPrice = itemPrice * 3.2;
+    }
+    const price = encodeURIComponent(Number(itemPrice).toFixed(2));
 
     fetch(this.getBaseUrl() + 'CartAction.aspx?action=add&pid=' + productId + '&title=' + title + '&category=' + category + '&price=' + price + '&license=' + encodeURIComponent(license))
       .then(res => res.json())
@@ -71,7 +75,11 @@ const ByteMarketStore = {
             cartBadge.style.display = 'none';
           }
         }
-        this.showToast('Product added to your Cart!', 'teal');
+        if (callback) {
+          callback();
+        } else {
+          this.showToast('Product added to your Cart!', 'teal');
+        }
       })
       .catch(() => {
         this.showToast('Unable to add product to cart', 'danger');

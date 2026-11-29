@@ -42,12 +42,13 @@ namespace ByteMarket
 
                 if (action == "add" && !string.IsNullOrEmpty(pid))
                 {
-                    cmd = new SqlCommand("SELECT COUNT(*) FROM cart_tbl WHERE User_Id=" + uid + " AND Product_Id=" + pid, con);
+                    // Check if already in cart with same license
+                    cmd = new SqlCommand("SELECT COUNT(*) FROM cart_tbl WHERE User_Id=" + uid + " AND Product_Id=" + pid + " AND License='" + license.Replace("'", "''") + "'", con);
                     int count = Convert.ToInt32(cmd.ExecuteScalar());
 
                     if (count > 0)
                     {
-                        cmd = new SqlCommand("UPDATE cart_tbl SET Quantity = Quantity + 1 WHERE User_Id=" + uid + " AND Product_Id=" + pid, con);
+                        cmd = new SqlCommand("UPDATE cart_tbl SET Quantity = Quantity + 1 WHERE User_Id=" + uid + " AND Product_Id=" + pid + " AND License='" + license.Replace("'", "''") + "'", con);
                         cmd.ExecuteNonQuery();
                     }
                     else

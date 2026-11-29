@@ -8,5 +8,9 @@ namespace ByteMarket
         protected global::System.Web.UI.WebControls.TextBox txtBuyerMobile;
         protected global::System.Web.UI.WebControls.TextBox txtBuyerCity;
         protected global::System.Web.UI.WebControls.Button btnSaveProfile;
+        protected global::System.Web.UI.WebControls.Repeater rptOrders;
+        protected global::System.Web.UI.WebControls.Panel pnlNoOrders;
+        protected global::System.Web.UI.WebControls.Repeater rptFullOrders;
+        protected global::System.Web.UI.WebControls.Panel pnlNoFullOrders;
     }
 }

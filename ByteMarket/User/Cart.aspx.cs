@@ -196,7 +196,7 @@ namespace ByteMarket
 
         protected void btnCheckout_Click(object sender, EventArgs e)
         {
-            Response.Write("<script>alert('Order placed successfully! Thank you for your purchase.'); window.location='BuyerDashboard.aspx';</script>");
+            Response.Redirect("Checkout.aspx");
         }
     }
 }
