@@ -45,13 +45,37 @@ const ByteMarketStore = {
     return products.find(p => Number(p.id) === Number(id)) || products[0];
   },
 
-  // Turn off active cart modifications — frontend demo only
   addToCart: function(productId, license = 'Standard License', qty = 1, event = null) {
     if (event) {
       event.preventDefault();
       event.stopPropagation();
     }
-    this.showToast('Frontend Demo: Product added to cart view', 'teal');
+    const product = this.getProductById(productId) || {};
+    const title = encodeURIComponent(product.title || 'Digital Product');
+    const category = encodeURIComponent(product.category || 'General');
+    const price = encodeURIComponent(product.price || '19.00');
+
+    fetch(this.getBaseUrl() + 'CartAction.aspx?action=add&pid=' + productId + '&title=' + title + '&category=' + category + '&price=' + price + '&license=' + encodeURIComponent(license))
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'not_logged_in') {
+          window.location.href = this.getBaseUrl() + 'Login.aspx';
+          return;
+        }
+        const cartBadge = document.getElementById('headerCartBadge');
+        if (cartBadge) {
+          if (data.total > 0) {
+            cartBadge.textContent = data.total;
+            cartBadge.style.display = 'flex';
+          } else {
+            cartBadge.style.display = 'none';
+          }
+        }
+        this.showToast('Product added to your Cart!', 'teal');
+      })
+      .catch(() => {
+        this.showToast('Unable to add product to cart', 'danger');
+      });
   },
 
   removeFromCart: function(productId, license = null, event = null) {
@@ -84,11 +108,11 @@ const ByteMarketStore = {
 
   // Wishlist visual demonstration methods
   getWishlist: function() {
-    return [1, 3];
+    return [];
   },
 
   isInWishlist: function(productId) {
-    return [1, 3].includes(Number(productId));
+    return false;
   },
 
   toggleWishlist: function(productId, event = null) {
@@ -106,10 +130,47 @@ const ByteMarketStore = {
       event.stopPropagation();
     }
     const btn = event.currentTarget;
-    if (btn) {
-      btn.classList.toggle('active');
-    }
-    this.showToast('Frontend Demo: Saved to wishlist', 'teal');
+    const product = this.getProductById(productId) || {};
+    const title = encodeURIComponent(product.title || 'Digital Product');
+    const category = encodeURIComponent(product.category || 'General');
+    const price = encodeURIComponent(product.price || '19.00');
+
+    fetch(this.getBaseUrl() + 'ToggleWishlist.aspx?pid=' + productId + '&title=' + title + '&category=' + category + '&price=' + price)
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'not_logged_in') {
+          window.location.href = this.getBaseUrl() + 'Login.aspx';
+          return;
+        }
+
+        const wishBadge = document.getElementById('headerWishlistBadge');
+        if (wishBadge) {
+          if (data.total > 0) {
+            wishBadge.textContent = data.total;
+            wishBadge.style.display = 'flex';
+          } else {
+            wishBadge.textContent = '0';
+            wishBadge.style.display = 'none';
+          }
+        }
+
+        if (data.status === 'added') {
+          if (btn) {
+            btn.classList.add('active');
+            btn.innerHTML = ByteIcons.heartFilled;
+          }
+          this.showToast('Product added to your Wishlist!', 'teal');
+        } else if (data.status === 'removed') {
+          if (btn) {
+            btn.classList.remove('active');
+            btn.innerHTML = ByteIcons.heart;
+          }
+          this.showToast('Product removed from Wishlist', 'info');
+        }
+      })
+      .catch(err => {
+        this.showToast('Unable to update wishlist', 'danger');
+      });
   },
 
   // Universal Product Card Renderer
@@ -151,9 +212,9 @@ const ByteMarketStore = {
               $${Number(product.price).toFixed(2)}
               ${product.originalPrice ? `<span class="original-price">$${Number(product.originalPrice).toFixed(2)}</span>` : ''}
             </div>
-            <a href="${base}User/Cart.aspx" class="cart-add-btn">
+            <button type="button" class="cart-add-btn" onclick="ByteMarketStore.addToCart(${product.id}, 'Standard License', 1, event)">
               <span style="display: inline-flex; align-items: center; gap: 4px;">${ByteIcons.cart} Add to Cart</span>
-            </a>
+            </button>
           </div>
         </div>
       </div>
@@ -194,18 +255,7 @@ const ByteMarketStore = {
 
   init: function() {
     document.addEventListener('DOMContentLoaded', () => {
-      // Static header badges
-      const cartBadge = document.getElementById('headerCartBadge');
-      if (cartBadge) {
-        cartBadge.textContent = '2';
-        cartBadge.style.display = 'flex';
-      }
-
-      const wishBadge = document.getElementById('headerWishlistBadge');
-      if (wishBadge) {
-        wishBadge.textContent = '2';
-        wishBadge.style.display = 'flex';
-      }
+      // Badges are rendered dynamically by C# in Site.Master
 
       // Mobile nav
       const mobileBtn = document.getElementById('mobileNavToggle');

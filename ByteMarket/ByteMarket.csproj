@@ -66,6 +66,11 @@
     <Content Include="Products.aspx" />
     <Content Include="ProductDetails.aspx" />
     <Content Include="Login.aspx" />
+    <Content Include="Logout.aspx" />
+    <Content Include="About.aspx" />
+    <Content Include="ToggleWishlist.aspx" />
+    <Content Include="CartAction.aspx" />
+    <Content Include="Contact.aspx" />
     <Content Include="Register.aspx" />
     <Content Include="User\BuyerDashboard.aspx" />
     <Content Include="User\Cart.aspx" />
@@ -120,6 +125,41 @@
     </Compile>
     <Compile Include="User\Wishlist.aspx.designer.cs">
       <DependentUpon>Wishlist.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Logout.aspx.cs">
+      <DependentUpon>Logout.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CartAction.aspx.cs">
+      <DependentUpon>CartAction.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CartAction.aspx.designer.cs">
+      <DependentUpon>CartAction.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ToggleWishlist.aspx.cs">
+      <DependentUpon>ToggleWishlist.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ToggleWishlist.aspx.designer.cs">
+      <DependentUpon>ToggleWishlist.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="About.aspx.cs">
+      <DependentUpon>About.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="About.aspx.designer.cs">
+      <DependentUpon>About.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Contact.aspx.cs">
+      <DependentUpon>Contact.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Contact.aspx.designer.cs">
+      <DependentUpon>Contact.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Logout.aspx.designer.cs">
+      <DependentUpon>Logout.aspx</DependentUpon>
     </Compile>
     <Compile Include="Login.aspx.cs">
       <DependentUpon>Login.aspx</DependentUpon>

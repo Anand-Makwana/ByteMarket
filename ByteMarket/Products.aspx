@@ -287,6 +287,25 @@
                 emptyState.style.display = 'none';
                 grid.innerHTML = filtered.map(p => ByteMarketStore.renderProductCard(p)).join('');
             }
+
+            // Sync active hearts with database
+            fetch(ByteMarketStore.getBaseUrl() + 'ToggleWishlist.aspx')
+                .then(r => r.json())
+                .then(d => {
+                    if (d.ids && Array.isArray(d.ids)) {
+                        d.ids.forEach(id => {
+                            const card = document.querySelector(`.product-card[data-product-id="${id}"]`);
+                            if (card) {
+                                const btn = card.querySelector('.action-icon-btn');
+                                if (btn) {
+                                    btn.classList.add('active');
+                                    btn.innerHTML = ByteIcons.heartFilled;
+                                }
+                            }
+                        });
+                    }
+                })
+                .catch(() => {});
         }
     </script>
 </asp:Content>

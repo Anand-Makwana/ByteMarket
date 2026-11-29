@@ -160,7 +160,49 @@ namespace ByteMarket
             }
             else if (e.CommandName == "AddToCart")
             {
-                Response.Redirect("~/User/Cart.aspx");
+                try
+                {
+                    string pid = e.CommandArgument.ToString();
+                    string uid = Session["uid"].ToString();
+                    getcon();
+
+                    cmd = new SqlCommand("SELECT Title, Category, Price FROM wishlist_tbl WHERE Product_Id=" + pid + " AND User_Id=" + uid, con);
+                    SqlDataReader dr = cmd.ExecuteReader();
+                    string title = "Digital Product";
+                    string cat = "General";
+                    decimal price = 19;
+                    if (dr.Read())
+                    {
+                        title = dr["Title"].ToString();
+                        cat = dr["Category"].ToString();
+                        price = Convert.ToDecimal(dr["Price"]);
+                    }
+                    dr.Close();
+
+                    cmd = new SqlCommand("SELECT COUNT(*) FROM cart_tbl WHERE User_Id=" + uid + " AND Product_Id=" + pid, con);
+                    int count = Convert.ToInt32(cmd.ExecuteScalar());
+
+                    if (count > 0)
+                    {
+                        cmd = new SqlCommand("UPDATE cart_tbl SET Quantity = Quantity + 1 WHERE User_Id=" + uid + " AND Product_Id=" + pid, con);
+                        cmd.ExecuteNonQuery();
+                    }
+                    else
+                    {
+                        cmd = new SqlCommand("INSERT INTO cart_tbl (User_Id, Product_Id, Title, Category, Price, Quantity) VALUES (" + uid + ", " + pid + ", '" + title.Replace("'", "''") + "', '" + cat.Replace("'", "''") + "', " + price + ", 1)", con);
+                        cmd.ExecuteNonQuery();
+                    }
+
+                    Response.Redirect("~/User/Cart.aspx");
+                }
+                catch (Exception)
+                {
+                    Response.Redirect("~/User/Cart.aspx");
+                }
+                finally
+                {
+                    if (con != null && con.State == ConnectionState.Open) con.Close();
+                }
             }
         }
     }

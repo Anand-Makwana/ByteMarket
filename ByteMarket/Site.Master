@@ -56,10 +56,8 @@
                     <nav class="main-nav" id="mainNavLinks">
                         <a href='<%= ResolveUrl("~/Default.aspx") %>' class="nav-link">Home</a>
                         <a href='<%= ResolveUrl("~/Products.aspx") %>' class="nav-link">Explore Products</a>
-                        <a href='<%= ResolveUrl("~/Products.aspx?cat=templates") %>' class="nav-link">Templates</a>
-                        <a href='<%= ResolveUrl("~/Products.aspx?cat=uikits") %>' class="nav-link">UI Kits</a>
-                        <a href='<%= ResolveUrl("~/Products.aspx?cat=icons") %>' class="nav-link">Icons</a>
-                        <a href='<%= ResolveUrl("~/Products.aspx?cat=graphics") %>' class="nav-link">3D Graphics</a>
+                        <a href='<%= ResolveUrl("~/About.aspx") %>' class="nav-link">About Us</a>
+                        <a href='<%= ResolveUrl("~/Contact.aspx") %>' class="nav-link">Contact Us</a>
                     </nav>
 
                     <!-- Nav Quick Search -->
@@ -77,7 +75,7 @@
                             <span style="display: flex; align-items: center;">
                                 <script>document.write(ByteIcons.heart);</script>
                             </span>
-                            <span class="badge-count" id="headerWishlistBadge" style="display: none;">0</span>
+                            <span class="badge-count" id="headerWishlistBadge" style='<%= WishlistCount > 0 ? "display: flex;" : "display: none;" %>'><%= WishlistCount %></span>
                         </a>
 
                         <!-- Shopping Cart -->
@@ -85,37 +83,47 @@
                             <span style="display: flex; align-items: center;">
                                 <script>document.write(ByteIcons.cart);</script>
                             </span>
-                            <span class="badge-count" id="headerCartBadge" style="display: none;">0</span>
+                            <span class="badge-count" id="headerCartBadge" style='<%= CartCount > 0 ? "display: flex;" : "display: none;" %>'><%= CartCount %></span>
                         </a>
 
                         <!-- User Profile Menu -->
                         <div class="user-dropdown">
                             <div class="user-trigger" id="userMenuTrigger">
-                                <div class="user-avatar" id="headerUserAvatar">AR</div>
-                                <span class="user-name" id="headerUserName">Alex Rivera</span>
+                                <% if (IsLoggedIn) { %>
+                                    <div class="user-avatar" id="headerUserAvatar"><%= LoggedUserAvatar %></div>
+                                    <span class="user-name" id="headerUserName"><%= LoggedUserName %></span>
+                                <% } else { %>
+                                    <div class="user-avatar" id="headerUserAvatar">?</div>
+                                    <span class="user-name" id="headerUserName">Account</span>
+                                <% } %>
                                 <span style="font-size: 0.75rem; color: var(--text-muted);">&#9662;</span>
                             </div>
 
                             <div class="dropdown-menu" id="userDropdownMenu">
-                                <div style="padding: 10px 18px 6px 18px;">
-                                    <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Switch Demo Portal</div>
-                                </div>
-                                <a href='<%= ResolveUrl("~/User/BuyerDashboard.aspx") %>' onclick="ByteMarketStore.switchRole('buyer', event)">
-                                    Buyer Dashboard
-                                </a>
-                                <a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx") %>' onclick="ByteMarketStore.switchRole('seller', event)">
-                                    Seller Dashboard
-                                </a>
-                                <a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx") %>' onclick="ByteMarketStore.switchRole('admin', event)">
-                                    Admin Portal
-                                </a>
-                                <div class="dropdown-divider"></div>
-                                <a href='<%= ResolveUrl("~/Login.aspx") %>'>
-                                    Login / Register
-                                </a>
-                                <a href="#" onclick="ByteMarketStore.logout(event); return false;" style="color: var(--danger);">
-                                    Sign Out
-                                </a>
+                                <% if (IsLoggedIn) { %>
+                                    <div style="padding: 10px 18px 6px 18px;">
+                                        <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);"><%= LoggedUserName %></div>
+                                        <div style="font-size: 0.75rem; color: var(--text-muted);"><%= LoggedRole %></div>
+                                    </div>
+                                    <div class="dropdown-divider"></div>
+                                    <% if (LoggedRole == "Buyer") { %>
+                                        <a href='<%= ResolveUrl("~/User/BuyerDashboard.aspx") %>'>My Dashboard</a>
+                                        <a href='<%= ResolveUrl("~/User/Wishlist.aspx") %>'>My Wishlist</a>
+                                        <a href='<%= ResolveUrl("~/User/Cart.aspx") %>'>My Cart</a>
+                                    <% } else if (LoggedRole == "Seller") { %>
+                                        <a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx") %>'>Seller Dashboard</a>
+                                    <% } else if (LoggedRole == "Admin") { %>
+                                        <a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx") %>'>Admin Portal</a>
+                                    <% } %>
+                                    <div class="dropdown-divider"></div>
+                                    <a href='<%= ResolveUrl("~/Logout.aspx") %>' style="color: var(--danger);">Sign Out</a>
+                                <% } else { %>
+                                    <div style="padding: 10px 18px 6px 18px;">
+                                        <div style="font-size: 0.8rem; color: var(--text-muted);">Welcome to ByteMarket</div>
+                                    </div>
+                                    <a href='<%= ResolveUrl("~/Login.aspx") %>'>Sign In</a>
+                                    <a href='<%= ResolveUrl("~/Register.aspx") %>'>Create Account</a>
+                                <% } %>
                             </div>
                         </div>
 
@@ -213,7 +221,7 @@
 
     <!-- Global Core Scripts -->
     <script src='<%= ResolveUrl("~/js/products-data.js") %>'></script>
-    <script src='<%= ResolveUrl("~/js/main.js") %>'></script>
+    <script src='<%= ResolveUrl("~/js/main.js?v=1795966821") %>'></script>
 
     <asp:ContentPlaceHolder ID="ScriptsContent" runat="server">
     </asp:ContentPlaceHolder>
