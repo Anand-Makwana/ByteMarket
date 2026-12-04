@@ -5,16 +5,17 @@
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <!-- Header -->
-    <div style="background-color: var(--bg-subtle); border-bottom: 1px solid var(--border-color); padding: 32px 0;">
+    <div class="dash-hero dash-hero-admin">
         <div class="container">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
                 <div>
-                    <div style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 4px;">System Administration</div>
-                    <h1 style="font-size: 2.2rem; margin-bottom: 0;">Admin Management Portal</h1>
+                    <div style="font-size: 0.88rem; color: #fca5a5; font-weight: 600; margin-bottom: 4px;">System Administration</div>
+                    <h1 style="font-size: 2.2rem; margin-bottom: 0; color: #ffffff;">Admin Management Portal</h1>
                 </div>
-                <div style="display: flex; gap: 10px;">
-                    <span class="badge badge-purple" style="font-size: 0.85rem; padding: 6px 14px;">Platform Health: 100% Operational</span>
-                    <a href='<%= ResolveUrl("~/Default.aspx") %>' class="btn btn-outline btn-sm">Visit Public Store</a>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <span class="badge badge-danger" style="font-size: 0.85rem; padding: 6px 14px;">Platform Health: 100% Operational</span>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="switchAdminTab('add-product')">+ Add New Product</button>
+                    <a href='<%= ResolveUrl("~/Default.aspx") %>' class="btn btn-white btn-sm">Visit Public Store</a>
                 </div>
             </div>
         </div>
@@ -27,7 +28,7 @@
             <!-- Left Sidebar Navigation -->
             <aside class="dashboard-nav-card">
                 <div class="dash-user-header">
-                    <div class="dash-avatar-lg" style="background: linear-gradient(135deg, var(--danger), var(--primary));">AD</div>
+                    <div class="dash-avatar-lg" style="background: linear-gradient(135deg, var(--danger), #1e293b);">AD</div>
                     <div>
                         <div style="font-weight: 800; color: var(--text-main); font-size: 1.1rem;"><%= Session["user"] != null ? Session["user"].ToString() : "Admin" %></div>
                         <div style="font-size: 0.82rem; color: var(--text-muted);"><%= Session["email"] != null ? Session["email"].ToString() : "admin@bytemarket.io" %></div>
@@ -37,19 +38,28 @@
 
                 <ul class="dash-nav-links">
                     <li class="dash-nav-item active" onclick="switchAdminTab('overview', this)">
-                        <span style="display: inline-flex; align-items: center;"><script>document.write(ByteIcons.template);</script></span> System Overview
+                        <span style="display: inline-flex; align-items: center;"><script>document.write(ByteIcons.template);</script></span>
+                        <span>System Overview</span>
                     </li>
                     <li class="dash-nav-item" onclick="switchAdminTab('products', this)">
-                        <span style="display: inline-flex; align-items: center;"><script>document.write(ByteIcons.cube);</script></span> Product Approvals (<span style="color: var(--warning); font-weight: bold;"><%= PendingApprovalsCount %></span>)
+                        <span style="display: inline-flex; align-items: center;"><script>document.write(ByteIcons.cube);</script></span>
+                        <span>Product Approvals (<strong style="color: var(--warning);"><%= PendingApprovalsCount %></strong>)</span>
+                    </li>
+                    <li class="dash-nav-item" onclick="switchAdminTab('add-product', this)">
+                        <span style="display: inline-flex; align-items: center;"><script>document.write(ByteIcons.plus);</script></span>
+                        <span>Add New Product</span>
                     </li>
                     <li class="dash-nav-item" onclick="switchAdminTab('categories', this)">
-                        <span style="display: inline-flex; align-items: center;"><script>document.write(ByteIcons.folder);</script></span> Categories
+                        <span style="display: inline-flex; align-items: center;"><script>document.write(ByteIcons.folder);</script></span>
+                        <span>Categories</span>
                     </li>
                     <li class="dash-nav-item" onclick="switchAdminTab('users', this)">
-                        <span style="display: inline-flex; align-items: center;"><script>document.write(ByteIcons.sparkles);</script></span> User Accounts (<%= RegisteredUsersCount %>)
+                        <span style="display: inline-flex; align-items: center;"><script>document.write(ByteIcons.sparkles);</script></span>
+                        <span>User Accounts (<%= RegisteredUsersCount %>)</span>
                     </li>
                     <li class="dash-nav-item" onclick="switchAdminTab('orders', this)">
-                        <span style="display: inline-flex; align-items: center;"><script>document.write(ByteIcons.file);</script></span> Global Orders Log
+                        <span style="display: inline-flex; align-items: center;"><script>document.write(ByteIcons.file);</script></span>
+                        <span>Global Orders Log</span>
                     </li>
                 </ul>
             </aside>
@@ -131,17 +141,102 @@
                     </div>
                 </div>
 
-                <!-- Tab 2: Product Approvals & Moderation (Separate view) -->
+                <!-- Tab 2: Product Approvals & Moderation -->
                 <div id="admin-products" class="admin-tab-panel" style="display: none;">
                     <div class="dash-card">
                         <div class="dash-card-header">
                             <div>
                                 <h3 style="font-size: 1.3rem;">Product Catalog Moderation</h3>
-                                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0;">Approve or reject community product submissions before they hit the marketplace.</p>
+                                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0;">Approve or reject seller product submissions before they appear in the marketplace.</p>
                             </div>
                         </div>
 
-                        <p style="color: var(--text-muted); padding: 10px 0;">Use the actions above in the system overview table to moderate products.</p>
+                        <table class="dash-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Product Title</th>
+                                    <th>Category</th>
+                                    <th>Price</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <asp:Repeater ID="rptApprovalQueue" runat="server" OnItemCommand="rptModeration_ItemCommand">
+                                    <ItemTemplate>
+                                        <tr>
+                                            <td>#<%# Eval("Product_Id") %></td>
+                                            <td style="font-weight: 600;"><%# Eval("Title") %></td>
+                                            <td><%# Eval("Category") %></td>
+                                            <td style="font-weight: 700;">$<%# Eval("Price", "{0:N2}") %></td>
+                                            <td>
+                                                <span class='<%# Eval("Status").ToString() == "Approved" ? "badge badge-teal" : (Eval("Status").ToString() == "Pending" ? "badge badge-purple" : "badge badge-danger") %>'>
+                                                    <%# Eval("Status") %>
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <asp:LinkButton ID="btnApproveTab" runat="server" CommandName="Approve" CommandArgument='<%# Eval("Product_Id") %>' CssClass="btn btn-teal btn-sm" Visible='<%# Eval("Status").ToString() != "Approved" %>'>Approve</asp:LinkButton>
+                                                <asp:LinkButton ID="btnRejectTab" runat="server" CommandName="Reject" CommandArgument='<%# Eval("Product_Id") %>' CssClass="btn btn-outline btn-sm" Visible='<%# Eval("Status").ToString() != "Rejected" %>'>Reject</asp:LinkButton>
+                                            </td>
+                                        </tr>
+                                    </ItemTemplate>
+                                </asp:Repeater>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 2b: Add New Product (Admin) -->
+                <div id="admin-add-product" class="admin-tab-panel" style="display: none;">
+                    <div class="dash-card">
+                        <div class="dash-card-header">
+                            <div>
+                                <h3 style="font-size: 1.3rem;">Add New Digital Product</h3>
+                                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0;">Publish a new digital product directly to the ByteMarket catalog.</p>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                            <div class="form-group" style="grid-column: 1 / -1;">
+                                <label class="form-label">Product Title *</label>
+                                <asp:TextBox ID="txtAdminProdTitle" runat="server" CssClass="form-control" placeholder="e.g. HyperFlow - SaaS Dashboard UI Kit"></asp:TextBox>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Category *</label>
+                                <asp:DropDownList ID="ddlAdminCategory" runat="server" CssClass="form-control">
+                                    <asp:ListItem Value="UI Kits">UI Kits &amp; Design</asp:ListItem>
+                                    <asp:ListItem Value="Website Templates">Website Templates</asp:ListItem>
+                                    <asp:ListItem Value="Icons">Icon Packs</asp:ListItem>
+                                    <asp:ListItem Value="3D Graphics">3D &amp; Graphics</asp:ListItem>
+                                    <asp:ListItem Value="CMS & Themes">CMS &amp; Themes</asp:ListItem>
+                                </asp:DropDownList>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Selling Price (USD $) *</label>
+                                <asp:TextBox ID="txtAdminProdPrice" runat="server" CssClass="form-control" Text="29.00"></asp:TextBox>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Initial Status</label>
+                                <asp:DropDownList ID="ddlAdminProdStatus" runat="server" CssClass="form-control">
+                                    <asp:ListItem Value="Approved">Approved (Live Now)</asp:ListItem>
+                                    <asp:ListItem Value="Pending">Pending Review</asp:ListItem>
+                                </asp:DropDownList>
+                            </div>
+
+                            <div class="form-group" style="grid-column: 1 / -1;">
+                                <label class="form-label">Product Description</label>
+                                <asp:TextBox ID="txtAdminProdDesc" runat="server" TextMode="MultiLine" Rows="4" CssClass="form-control" placeholder="Describe the features and files included..."></asp:TextBox>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 12px;">
+                            <button type="button" class="btn btn-secondary" onclick="switchAdminTab('products')">Cancel</button>
+                            <asp:Button ID="btnAdminAddProduct" runat="server" Text="Publish Product" CssClass="btn btn-primary btn-lg" OnClick="btnAdminAddProduct_Click" />
+                        </div>
                     </div>
                 </div>
 
@@ -282,7 +377,29 @@
             if (itemEl) {
                 document.querySelectorAll('.dash-nav-item').forEach(i => i.classList.remove('active'));
                 itemEl.classList.add('active');
+            } else {
+                const navMap = {
+                    'overview': 0,
+                    'products': 1,
+                    'add-product': 2,
+                    'categories': 3,
+                    'users': 4,
+                    'orders': 5
+                };
+                const items = document.querySelectorAll('.dash-nav-item');
+                if (navMap[tabName] !== undefined && items[navMap[tabName]]) {
+                    items.forEach(i => i.classList.remove('active'));
+                    items[navMap[tabName]].classList.add('active');
+                }
             }
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const urlParams = new URLSearchParams(window.location.search);
+            const tabParam = urlParams.get('tab');
+            if (tabParam) {
+                switchAdminTab(tabParam);
+            }
+        });
     </script>
 </asp:Content>
