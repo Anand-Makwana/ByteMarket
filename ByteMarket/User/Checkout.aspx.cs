@@ -17,10 +17,7 @@ namespace ByteMarket
         void getcon()
         {
             con = new SqlConnection(s);
-            if (con.State == ConnectionState.Closed)
-            {
-                con.Open();
-            }
+            con.Open();
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -39,18 +36,15 @@ namespace ByteMarket
 
         void loadcheckoutdetails()
         {
+            if (!int.TryParse(Session["uid"].ToString(), out int uid)) return;
+
             try
             {
                 getcon();
-                string uid = Session["uid"].ToString();
+                DatabaseSetup.EnsureFeatureTables(con);
 
-                // 1. Load Buyer Billing Info
-                string qUser = "SELECT u.Email, b.FullName, b.Mobile, b.City " +
-                               "FROM user_tbl u " +
-                               "LEFT JOIN buyer_tbl b ON u.User_Id = b.User_Id " +
-                               "WHERE u.User_Id = " + uid;
-
-                cmd = new SqlCommand(qUser, con);
+                cmd = new SqlCommand("SELECT u.Email, b.FullName, b.Mobile, b.City FROM user_tbl u LEFT JOIN buyer_tbl b ON u.User_Id = b.User_Id WHERE u.User_Id = @Uid", con);
+                cmd.Parameters.AddWithValue("@Uid", uid);
                 SqlDataReader dr = cmd.ExecuteReader();
                 if (dr.Read())
                 {
@@ -61,120 +55,179 @@ namespace ByteMarket
                 }
                 dr.Close();
 
-                // Check if this is a Direct "Buy Now" for a single product
-                string buyNow = Request.QueryString["buyNow"];
-                if (buyNow == "1" && !string.IsNullOrEmpty(Request.QueryString["pid"]))
+                if (Request.QueryString["buyNow"] == "1" && int.TryParse(Request.QueryString["pid"], out int pid))
                 {
-                    DataTable dt = new DataTable();
-                    dt.Columns.Add("Product_Id", typeof(int));
-                    dt.Columns.Add("Title", typeof(string));
-                    dt.Columns.Add("Category", typeof(string));
-                    dt.Columns.Add("Price", typeof(decimal));
-                    dt.Columns.Add("Quantity", typeof(int));
-                    dt.Columns.Add("License", typeof(string));
-
-                    int pid = Convert.ToInt32(Request.QueryString["pid"]);
                     string title = Request.QueryString["title"] ?? "Digital Product";
                     string cat = Request.QueryString["category"] ?? "General";
-                    decimal price = Convert.ToDecimal(Request.QueryString["price"] ?? "19.00");
                     string license = Request.QueryString["license"] ?? "Standard License";
+                    decimal price = 19.00m;
+                    decimal.TryParse(Request.QueryString["price"], out price);
+                    if (price <= 0) price = 19.00m;
 
-                    dt.Rows.Add(pid, title, cat, price, 1, license);
+                    DataTable dtSingle = new DataTable();
+                    dtSingle.Columns.Add("Product_Id", typeof(int));
+                    dtSingle.Columns.Add("Title", typeof(string));
+                    dtSingle.Columns.Add("Category", typeof(string));
+                    dtSingle.Columns.Add("Price", typeof(decimal));
+                    dtSingle.Columns.Add("Quantity", typeof(int));
+                    dtSingle.Columns.Add("License", typeof(string));
+                    dtSingle.Rows.Add(pid, title, cat, price, 1, license);
 
-                    rptCheckoutItems.DataSource = dt;
+                    con.Close();
+                    rptCheckoutItems.DataSource = dtSingle;
                     rptCheckoutItems.DataBind();
-
-                    lblSubtotal.Text = price.ToString("N2");
-                    lblTotal.Text = price.ToString("N2");
+                    UpdateTotals(price);
                     return;
                 }
 
-                // 2. Otherwise load all Cart Items for full cart Checkout
-                da = new SqlDataAdapter("SELECT * FROM cart_tbl WHERE User_Id=" + uid, con);
+                cmd = new SqlCommand("SELECT * FROM cart_tbl WHERE User_Id = @Uid", con);
+                cmd.Parameters.AddWithValue("@Uid", uid);
+                da = new SqlDataAdapter(cmd);
                 ds = new DataSet();
                 da.Fill(ds);
+                con.Close();
 
-                if (ds.Tables[0].Rows.Count > 0)
-                {
-                    rptCheckoutItems.DataSource = ds;
-                    rptCheckoutItems.DataBind();
-
-                    decimal total = 0;
-                    foreach (DataRow row in ds.Tables[0].Rows)
-                    {
-                        decimal price = Convert.ToDecimal(row["Price"]);
-                        int qty = Convert.ToInt32(row["Quantity"]);
-                        total += (price * qty);
-                    }
-
-                    lblSubtotal.Text = total.ToString("N2");
-                    lblTotal.Text = total.ToString("N2");
-                }
-                else
+                if (ds.Tables[0].Rows.Count == 0)
                 {
                     Response.Redirect("~/User/Cart.aspx");
+                    return;
                 }
+
+                rptCheckoutItems.DataSource = ds;
+                rptCheckoutItems.DataBind();
+
+                decimal total = 0;
+                foreach (DataRow row in ds.Tables[0].Rows)
+                {
+                    total += Convert.ToDecimal(row["Price"]) * Convert.ToInt32(row["Quantity"]);
+                }
+
+                UpdateTotals(total);
             }
-            catch (Exception)
+            catch
             {
                 lblCheckoutMsg.Text = "Error loading checkout details.";
                 lblCheckoutMsg.ForeColor = System.Drawing.Color.Red;
             }
-            finally
+        }
+
+        void UpdateTotals(decimal subtotal)
+        {
+            ViewState["Subtotal"] = subtotal;
+            int discountPercent = ViewState["DiscountPercent"] != null ? Convert.ToInt32(ViewState["DiscountPercent"]) : 0;
+            decimal discountAmount = Math.Round(subtotal * discountPercent / 100m, 2);
+            decimal finalTotal = Math.Max(0, subtotal - discountAmount);
+
+            lblSubtotal.Text = subtotal.ToString("N2");
+            lblDiscount.Text = discountAmount.ToString("N2");
+            lblTotal.Text = finalTotal.ToString("N2");
+        }
+
+        protected void btnApplyPromo_Click(object sender, EventArgs e)
+        {
+            string code = txtPromoCode.Text.Trim().ToUpper();
+            decimal subtotal = ViewState["Subtotal"] != null ? Convert.ToDecimal(ViewState["Subtotal"]) : 0m;
+
+            if (string.IsNullOrEmpty(code))
             {
-                if (con != null && con.State == ConnectionState.Open) con.Close();
+                ViewState["DiscountPercent"] = 0;
+                lblPromoMsg.Text = "Please enter a promo code.";
+                lblPromoMsg.ForeColor = System.Drawing.Color.Red;
+                UpdateTotals(subtotal);
+                return;
             }
+
+            try
+            {
+                getcon();
+                DatabaseSetup.EnsureFeatureTables(con);
+
+                cmd = new SqlCommand("SELECT DiscountPercent FROM coupons_tbl WHERE Code = @Code AND IsActive = 1 AND (ExpiryDate IS NULL OR ExpiryDate >= CAST(GETDATE() AS DATE))", con);
+                cmd.Parameters.AddWithValue("@Code", code);
+                object result = cmd.ExecuteScalar();
+                con.Close();
+
+                if (result == null)
+                {
+                    ViewState["DiscountPercent"] = 0;
+                    lblPromoMsg.Text = "Invalid or expired promo code.";
+                    lblPromoMsg.ForeColor = System.Drawing.Color.Red;
+                }
+                else
+                {
+                    int percent = Convert.ToInt32(result);
+                    ViewState["DiscountPercent"] = percent;
+                    lblPromoMsg.Text = "Promo \"" + code + "\" applied (" + percent + "% OFF)!";
+                    lblPromoMsg.ForeColor = System.Drawing.Color.Green;
+                }
+            }
+            catch
+            {
+                lblPromoMsg.Text = "Unable to validate promo code.";
+                lblPromoMsg.ForeColor = System.Drawing.Color.Red;
+            }
+
+            UpdateTotals(subtotal);
         }
 
         protected void btnConfirmOrder_Click(object sender, EventArgs e)
         {
+            if (!int.TryParse(Session["uid"].ToString(), out int uid)) return;
+
+            int discountPercent = ViewState["DiscountPercent"] != null ? Convert.ToInt32(ViewState["DiscountPercent"]) : 0;
+            decimal priceFactor = (100m - discountPercent) / 100m;
+
             try
             {
                 getcon();
-                string uid = Session["uid"].ToString();
-                string buyNow = Request.QueryString["buyNow"];
 
-                if (buyNow == "1" && !string.IsNullOrEmpty(Request.QueryString["pid"]))
+                if (Request.QueryString["buyNow"] == "1" && int.TryParse(Request.QueryString["pid"], out int pid))
                 {
-                    // Order only this single "Buy Now" item
-                    int pid = Convert.ToInt32(Request.QueryString["pid"]);
                     string title = Request.QueryString["title"] ?? "Digital Product";
                     string cat = Request.QueryString["category"] ?? "General";
-                    decimal price = Convert.ToDecimal(Request.QueryString["price"] ?? "19.00");
                     string license = Request.QueryString["license"] ?? "Standard License";
+                    if (!decimal.TryParse(Request.QueryString["price"], out decimal price) || price <= 0)
+                        price = 19.00m;
 
-                    string insertSingle = "INSERT INTO orders_tbl (User_Id, Product_Id, Title, Category, Price, Quantity, OrderDate, Status, License) " +
-                                          "VALUES (" + uid + ", " + pid + ", '" + title.Replace("'", "''") + "', '" + cat.Replace("'", "''") + "', " + price + ", 1, GETDATE(), 'Completed', '" + license.Replace("'", "''") + "')";
+                    decimal finalPrice = Math.Round(price * priceFactor, 2);
 
-                    cmd = new SqlCommand(insertSingle, con);
+                    cmd = new SqlCommand("INSERT INTO orders_tbl (User_Id, Product_Id, Title, Category, Price, Quantity, OrderDate, Status, License) VALUES (@Uid, @Pid, @Title, @Category, @Price, 1, GETDATE(), 'Completed', @License)", con);
+                    cmd.Parameters.AddWithValue("@Uid", uid);
+                    cmd.Parameters.AddWithValue("@Pid", pid);
+                    cmd.Parameters.AddWithValue("@Title", title);
+                    cmd.Parameters.AddWithValue("@Category", cat);
+                    cmd.Parameters.AddWithValue("@Price", finalPrice);
+                    cmd.Parameters.AddWithValue("@License", license);
                     cmd.ExecuteNonQuery();
+                    con.Close();
 
-                    Response.Write("<script>alert('Payment Successful via UPI! Your single item order has been placed.'); window.location='BuyerDashboard.aspx?tab=orders';</script>");
+                    ClientScript.RegisterStartupScript(GetType(), "buyNowOk", "alert('Payment Successful! Your order has been placed.'); window.location='BuyerDashboard.aspx?tab=orders';", true);
                     return;
                 }
 
-                // Normal Cart Checkout: Copy all cart items into orders_tbl
-                string insertOrders = "INSERT INTO orders_tbl (User_Id, Product_Id, Title, Category, Price, Quantity, OrderDate, Status, License) " +
-                                      "SELECT User_Id, Product_Id, Title, Category, Price, Quantity, GETDATE(), 'Completed', License " +
-                                      "FROM cart_tbl WHERE User_Id=" + uid;
+                cmd = new SqlCommand("INSERT INTO orders_tbl (User_Id, Product_Id, Title, Category, Price, Quantity, OrderDate, Status, License) SELECT User_Id, Product_Id, Title, Category, ROUND(Price * @Factor, 2), Quantity, GETDATE(), 'Completed', License FROM cart_tbl WHERE User_Id = @Uid", con);
+                cmd.Parameters.AddWithValue("@Uid", uid);
+                cmd.Parameters.AddWithValue("@Factor", priceFactor);
+                int insertedRows = cmd.ExecuteNonQuery();
 
-                cmd = new SqlCommand(insertOrders, con);
+                if (insertedRows == 0)
+                {
+                    con.Close();
+                    Response.Redirect("~/User/Cart.aspx");
+                    return;
+                }
+
+                cmd = new SqlCommand("DELETE FROM cart_tbl WHERE User_Id = @Uid", con);
+                cmd.Parameters.AddWithValue("@Uid", uid);
                 cmd.ExecuteNonQuery();
+                con.Close();
 
-                // Clear cart
-                cmd = new SqlCommand("DELETE FROM cart_tbl WHERE User_Id=" + uid, con);
-                cmd.ExecuteNonQuery();
-
-                Response.Write("<script>alert('Payment Successful! Order placed successfully.'); window.location='BuyerDashboard.aspx?tab=orders';</script>");
+                ClientScript.RegisterStartupScript(GetType(), "cartOrderOk", "alert('Payment Successful! Order placed successfully.'); window.location='BuyerDashboard.aspx?tab=orders';", true);
             }
-            catch (Exception)
+            catch
             {
                 lblCheckoutMsg.Text = "Order processing failed. Please try again.";
                 lblCheckoutMsg.ForeColor = System.Drawing.Color.Red;
-            }
-            finally
-            {
-                if (con != null && con.State == ConnectionState.Open) con.Close();
             }
         }
     }

@@ -25,10 +25,7 @@ namespace ByteMarket
         void getcon()
         {
             con = new SqlConnection(s);
-            if (con.State == ConnectionState.Closed)
-            {
-                con.Open();
-            }
+            con.Open();
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -48,67 +45,55 @@ namespace ByteMarket
 
         void fillbuyerprofile()
         {
+            if (!int.TryParse(Session["uid"].ToString(), out int uid)) return;
+
             try
             {
                 getcon();
-                string uid = Session["uid"].ToString();
+                cmd = new SqlCommand("SELECT u.Email, b.FullName, b.Mobile, b.City FROM user_tbl u LEFT JOIN buyer_tbl b ON u.User_Id = b.User_Id WHERE u.User_Id = @Uid", con);
+                cmd.Parameters.AddWithValue("@Uid", uid);
+                SqlDataReader dr = cmd.ExecuteReader();
 
-                string q = "SELECT u.Email, b.FullName, b.Mobile, b.City " +
-                           "FROM user_tbl u " +
-                           "LEFT JOIN buyer_tbl b ON u.User_Id = b.User_Id " +
-                           "WHERE u.User_Id = " + uid;
-
-                da = new SqlDataAdapter(q, con);
-                ds = new DataSet();
-                da.Fill(ds);
-
-                if (ds.Tables[0].Rows.Count > 0)
+                if (dr.Read())
                 {
-                    BuyerEmail = ds.Tables[0].Rows[0]["Email"].ToString();
-                    BuyerName = ds.Tables[0].Rows[0]["FullName"].ToString();
+                    BuyerEmail = dr["Email"].ToString();
+                    BuyerName = dr["FullName"] != DBNull.Value ? dr["FullName"].ToString() : "Buyer";
 
                     txtBuyerEmail.Text = BuyerEmail;
                     txtBuyerName.Text = BuyerName;
-                    txtBuyerMobile.Text = ds.Tables[0].Rows[0]["Mobile"].ToString();
-                    txtBuyerCity.Text = ds.Tables[0].Rows[0]["City"].ToString();
+                    txtBuyerMobile.Text = dr["Mobile"] != DBNull.Value ? dr["Mobile"].ToString() : "";
+                    txtBuyerCity.Text = dr["City"] != DBNull.Value ? dr["City"].ToString() : "";
 
-                    if (!string.IsNullOrEmpty(BuyerName))
+                    if (!string.IsNullOrWhiteSpace(BuyerName))
                     {
-                        string[] parts = BuyerName.Trim().Split(' ');
+                        string[] parts = BuyerName.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
                         if (parts.Length > 1)
-                        {
                             BuyerAvatar = ("" + parts[0][0] + parts[parts.Length - 1][0]).ToUpper();
-                        }
-                        else if (parts.Length == 1 && parts[0].Length > 0)
-                        {
-                            BuyerAvatar = BuyerName.Substring(0, Math.Min(2, BuyerName.Length)).ToUpper();
-                        }
+                        else if (parts.Length == 1)
+                            BuyerAvatar = parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpper();
                     }
                 }
+
+                dr.Close();
+                con.Close();
             }
-            catch (Exception)
+            catch
             {
                 lblProfileMsg.Text = "Error loading profile.";
                 lblProfileMsg.ForeColor = System.Drawing.Color.Red;
-            }
-            finally
-            {
-                if (con != null && con.State == ConnectionState.Open)
-                {
-                    con.Close();
-                }
             }
         }
 
         void fillordersandstats()
         {
+            if (!int.TryParse(Session["uid"].ToString(), out int uid)) return;
+
             try
             {
                 getcon();
-                string uid = Session["uid"].ToString();
 
-                // 1. Fetch Stats from orders_tbl
-                cmd = new SqlCommand("SELECT COUNT(*) AS OrderCount, ISNULL(SUM(Price * Quantity), 0) AS TotalAmount FROM orders_tbl WHERE User_Id=" + uid, con);
+                cmd = new SqlCommand("SELECT COUNT(*) AS OrderCount, ISNULL(SUM(Price * Quantity), 0) AS TotalAmount FROM orders_tbl WHERE User_Id = @Uid", con);
+                cmd.Parameters.AddWithValue("@Uid", uid);
                 SqlDataReader dr = cmd.ExecuteReader();
                 if (dr.Read())
                 {
@@ -118,78 +103,82 @@ namespace ByteMarket
                 }
                 dr.Close();
 
-                // 2. Fetch Orders for Overview and All Orders Repeaters
-                da = new SqlDataAdapter("SELECT * FROM orders_tbl WHERE User_Id=" + uid + " ORDER BY Order_Id DESC", con);
+                cmd = new SqlCommand("SELECT * FROM orders_tbl WHERE User_Id = @Uid ORDER BY Order_Id DESC", con);
+                cmd.Parameters.AddWithValue("@Uid", uid);
+                da = new SqlDataAdapter(cmd);
                 ds = new DataSet();
                 da.Fill(ds);
+                con.Close();
 
-                if (ds.Tables[0].Rows.Count > 0)
-                {
-                    rptOrders.DataSource = ds;
-                    rptOrders.DataBind();
-                    pnlNoOrders.Visible = false;
+                bool hasOrders = ds.Tables[0].Rows.Count > 0;
 
-                    rptFullOrders.DataSource = ds;
-                    rptFullOrders.DataBind();
-                    pnlNoFullOrders.Visible = false;
-                }
-                else
-                {
-                    pnlNoOrders.Visible = true;
-                    pnlNoFullOrders.Visible = true;
-                }
+                rptOrders.DataSource = ds;
+                rptOrders.DataBind();
+                pnlNoOrders.Visible = !hasOrders;
+
+                rptFullOrders.DataSource = ds;
+                rptFullOrders.DataBind();
+                pnlNoFullOrders.Visible = !hasOrders;
+
+                rptOverviewDownloads.DataSource = ds;
+                rptOverviewDownloads.DataBind();
+                pnlNoDownloads.Visible = !hasOrders;
+
+                rptFullDownloads.DataSource = ds;
+                rptFullDownloads.DataBind();
+                pnlNoFullDownloads.Visible = !hasOrders;
             }
-            catch (Exception)
+            catch
             {
-            }
-            finally
-            {
-                if (con != null && con.State == ConnectionState.Open)
-                {
-                    con.Close();
-                }
             }
         }
 
         protected void btnSaveProfile_Click(object sender, EventArgs e)
         {
+            string name = txtBuyerName.Text.Trim();
+            string mobile = string.IsNullOrEmpty(txtBuyerMobile.Text.Trim()) ? "-" : txtBuyerMobile.Text.Trim();
+            string city = string.IsNullOrEmpty(txtBuyerCity.Text.Trim()) ? "-" : txtBuyerCity.Text.Trim();
+
+            if (string.IsNullOrEmpty(name))
+            {
+                lblProfileMsg.Text = "Full Name cannot be empty.";
+                lblProfileMsg.ForeColor = System.Drawing.Color.Red;
+                return;
+            }
+
+            if (!int.TryParse(Session["uid"].ToString(), out int uid)) return;
+
             try
             {
                 getcon();
-                string uid = Session["uid"].ToString();
 
-                cmd = new SqlCommand("SELECT COUNT(*) FROM buyer_tbl WHERE User_Id=" + uid, con);
+                cmd = new SqlCommand("SELECT COUNT(*) FROM buyer_tbl WHERE User_Id = @Uid", con);
+                cmd.Parameters.AddWithValue("@Uid", uid);
                 int count = Convert.ToInt32(cmd.ExecuteScalar());
 
-                if (count > 0)
-                {
-                    cmd = new SqlCommand("UPDATE buyer_tbl SET FullName='" + txtBuyerName.Text.Trim() + "', Mobile='" + txtBuyerMobile.Text.Trim() + "', City='" + txtBuyerCity.Text.Trim() + "' WHERE User_Id=" + uid, con);
-                    cmd.ExecuteNonQuery();
-                }
-                else
-                {
-                    cmd = new SqlCommand("INSERT INTO buyer_tbl (User_Id, FullName, Mobile, City) VALUES (" + uid + ", '" + txtBuyerName.Text.Trim() + "', '" + txtBuyerMobile.Text.Trim() + "', '" + txtBuyerCity.Text.Trim() + "')", con);
-                    cmd.ExecuteNonQuery();
-                }
+                string sql = count > 0
+                    ? "UPDATE buyer_tbl SET FullName = @Name, Mobile = @Mobile, City = @City WHERE User_Id = @Uid"
+                    : "INSERT INTO buyer_tbl (User_Id, FullName, Mobile, City) VALUES (@Uid, @Name, @Mobile, @City)";
 
-                Session["user"] = txtBuyerName.Text.Trim();
+                cmd = new SqlCommand(sql, con);
+                cmd.Parameters.AddWithValue("@Uid", uid);
+                cmd.Parameters.AddWithValue("@Name", name);
+                cmd.Parameters.AddWithValue("@Mobile", mobile);
+                cmd.Parameters.AddWithValue("@City", city);
+                cmd.ExecuteNonQuery();
+                con.Close();
 
+                Session["user"] = name;
                 lblProfileMsg.Text = "Profile updated successfully!";
                 lblProfileMsg.ForeColor = System.Drawing.Color.Green;
 
                 fillbuyerprofile();
+                fillordersandstats();
             }
-            catch (Exception)
+            catch
             {
                 lblProfileMsg.Text = "Unable to update profile. Please try again.";
                 lblProfileMsg.ForeColor = System.Drawing.Color.Red;
-            }
-            finally
-            {
-                if (con != null && con.State == ConnectionState.Open)
-                {
-                    con.Close();
-                }
             }
         }
     }

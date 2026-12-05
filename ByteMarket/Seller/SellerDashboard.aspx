@@ -5,19 +5,19 @@
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <!-- Header -->
-    <div style="background-color: var(--bg-subtle); border-bottom: 1px solid var(--border-color); padding: 32px 0;">
+    <div class="dash-hero dash-hero-seller">
         <div class="container">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
                 <div>
-                    <div style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 4px;">Creator &amp; Vendor Hub</div>
+                    <div style="font-size: 0.88rem; color: var(--accent-purple); font-weight: 600; margin-bottom: 4px;">Creator &amp; Vendor Hub</div>
                     <h1 style="font-size: 2.2rem; margin-bottom: 0;">Seller Dashboard</h1>
                 </div>
                 <div style="display: flex; gap: 10px;">
                     <button type="button" class="btn btn-primary btn-sm" onclick="switchSellerTab('add-product')">
                         + Add New Product
                     </button>
-                    <a href='<%= ResolveUrl("~/User/BuyerDashboard.aspx") %>' class="btn btn-outline btn-sm">
-                        Switch to Buyer Mode
+                    <a href='<%= ResolveUrl("~/Default.aspx") %>' class="btn btn-outline btn-sm">
+                        Visit Public Store
                     </a>
                 </div>
             </div>
@@ -175,17 +175,17 @@
                             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
                                 <div class="form-group" style="grid-column: 1 / -1;">
                                     <label class="form-label">Product Title *</label>
-                                    <asp:TextBox ID="txtProdTitle" runat="server" CssClass="form-control" placeholder="e.g. HyperFlow — SaaS Dashboard UI Kit"></asp:TextBox>
+                                    <asp:TextBox ID="txtProdTitle" runat="server" CssClass="form-control" placeholder="e.g. HyperFlow - SaaS Dashboard UI Kit"></asp:TextBox>
                                 </div>
 
                                 <div class="form-group">
                                     <label class="form-label">Category *</label>
                                     <asp:DropDownList ID="ddlCategory" runat="server" CssClass="form-control">
-                                        <option value="UI Kits">UI Kits &amp; Design</option>
-                                        <option value="Website Templates">Website Templates</option>
-                                        <option value="Icons">Icon Packs</option>
-                                        <option value="3D Graphics">3D &amp; Graphics</option>
-                                        <option value="CMS & Themes">CMS &amp; Themes</option>
+                                        <asp:ListItem Value="UI Kits">UI Kits &amp; Design</asp:ListItem>
+                                        <asp:ListItem Value="Website Templates">Website Templates</asp:ListItem>
+                                        <asp:ListItem Value="Icons">Icon Packs</asp:ListItem>
+                                        <asp:ListItem Value="3D Graphics">3D &amp; Graphics</asp:ListItem>
+                                        <asp:ListItem Value="CMS & Themes">CMS &amp; Themes</asp:ListItem>
                                     </asp:DropDownList>
                                 </div>
 
@@ -302,11 +302,43 @@
                                 <div>
                                     <div style="font-size: 0.88rem; color: var(--text-muted);">Available for Withdrawal</div>
                                     <div style="font-size: 2.2rem; font-weight: 900; color: var(--accent-teal);">$<%= PendingPayout.ToString("N2") %></div>
-                                    <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">Paiements processed automatically every month or upon request.</div>
+                                    <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">Payouts are processed automatically every month or upon request.</div>
                                 </div>
-                                <button type="button" class="btn btn-teal btn-lg" onclick="alert('Withdrawal request of $<%= PendingPayout.ToString("N2") %> submitted successfully!')">Request Instant Payout</button>
+                                <asp:Button ID="btnRequestPayout" runat="server" Text="Request Instant Payout" CssClass="btn btn-teal btn-lg" OnClick="btnRequestPayout_Click" />
                             </div>
                         </div>
+
+                        <h4 style="font-size: 1.05rem; margin-bottom: 12px;">Payout Request History</h4>
+                        <table class="dash-table">
+                            <thead>
+                                <tr>
+                                    <th>Payout #</th>
+                                    <th>Amount</th>
+                                    <th>Requested On</th>
+                                    <th>Paid On</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <asp:Repeater ID="rptSellerPayouts" runat="server">
+                                    <ItemTemplate>
+                                        <tr>
+                                            <td style="font-weight: 700;">#PAY-<%# Eval("Payout_Id") %></td>
+                                            <td style="font-weight: 700; color: var(--accent-teal);">$<%# Eval("Amount", "{0:N2}") %></td>
+                                            <td style="color: var(--text-muted); font-size: 0.85rem;"><%# Eval("RequestedAt", "{0:MMM dd, yyyy}") %></td>
+                                            <td style="color: var(--text-muted); font-size: 0.85rem;">
+                                                <%# Eval("PaidAt") == DBNull.Value ? "-" : Convert.ToDateTime(Eval("PaidAt")).ToString("MMM dd, yyyy") %>
+                                            </td>
+                                            <td>
+                                                <span class='<%# Eval("Status").ToString() == "Paid" ? "badge badge-teal" : (Eval("Status").ToString() == "Pending" ? "badge badge-purple" : "badge badge-danger") %>'>
+                                                    <%# Eval("Status") %>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </ItemTemplate>
+                                </asp:Repeater>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </main>
@@ -345,5 +377,13 @@
                 }
             }
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const urlParams = new URLSearchParams(window.location.search);
+            const tabParam = urlParams.get('tab');
+            if (tabParam) {
+                switchSellerTab(tabParam);
+            }
+        });
     </script>
 </asp:Content>

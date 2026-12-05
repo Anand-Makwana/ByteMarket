@@ -10,89 +10,75 @@ namespace ByteMarket
     {
         SqlConnection con;
         SqlCommand cmd;
-        SqlDataAdapter da;
-        DataSet ds;
         string s = ConfigurationManager.ConnectionStrings["dbstring"].ConnectionString;
 
         void getcon()
         {
             con = new SqlConnection(s);
-            if (con.State == ConnectionState.Closed)
-            {
-                con.Open();
-            }
+            con.Open();
+        }
+
+        void clear()
+        {
+            txtregname.Text = "";
+            txtregemail.Text = "";
+            txtregpass.Text = "";
+            txtregmobile.Text = "";
+            txtregcity.Text = "";
         }
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            getcon();
+            if (!IsPostBack && string.Equals(Request.QueryString["role"], "Seller", StringComparison.OrdinalIgnoreCase))
+            {
+                ddlrole.SelectedValue = "Seller";
+            }
         }
 
         protected void btnreg_Click(object sender, EventArgs e)
         {
-            if (!string.IsNullOrEmpty(txtregname.Text) && !string.IsNullOrEmpty(txtregemail.Text) && !string.IsNullOrEmpty(txtregpass.Text))
+            string name = txtregname.Text.Trim();
+            string email = txtregemail.Text.Trim();
+            string password = txtregpass.Text.Trim();
+            string role = ddlrole.SelectedValue == "Seller" ? "Seller" : "Buyer";
+            string mobile = string.IsNullOrEmpty(txtregmobile.Text.Trim()) ? "-" : txtregmobile.Text.Trim();
+            string city = string.IsNullOrEmpty(txtregcity.Text.Trim()) ? "-" : txtregcity.Text.Trim();
+
+            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
             {
-                getcon();
-
-                // Check if email already registered in user_tbl
-                cmd = new SqlCommand("SELECT COUNT(*) FROM user_tbl WHERE Email='" + txtregemail.Text.Trim() + "'", con);
-                int exist = Convert.ToInt32(cmd.ExecuteScalar());
-
-                if (exist > 0)
-                {
-                    Response.Write("<script>alert('Email already registered! Please sign in.');</script>");
-                    return;
-                }
-
-                // 1. Insert into normalized user_tbl (Credentials & Role only)
-                string qryUser = "INSERT INTO user_tbl(Email, Password, Role) VALUES('" 
-                    + txtregemail.Text.Trim() + "', '" 
-                    + txtregpass.Text.Trim() + "', '" 
-                    + ddlrole.SelectedValue + "'); SELECT SCOPE_IDENTITY();";
-
-                cmd = new SqlCommand(qryUser, con);
-                int newUserId = Convert.ToInt32(cmd.ExecuteScalar());
-
-                // 2. Insert profile details into respective role table (buyer_tbl or seller_tbl)
-                string mobile = string.IsNullOrEmpty(txtregmobile.Text) ? "-" : txtregmobile.Text.Trim();
-                string city = string.IsNullOrEmpty(txtregcity.Text) ? "-" : txtregcity.Text.Trim();
-
-                if (ddlrole.SelectedValue == "Buyer")
-                {
-                    string qryBuyer = "INSERT INTO buyer_tbl(User_Id, FullName, Mobile, City) VALUES(" 
-                        + newUserId + ", '" 
-                        + txtregname.Text.Trim() + "', '" 
-                        + mobile + "', '" 
-                        + city + "')";
-
-                    cmd = new SqlCommand(qryBuyer, con);
-                    cmd.ExecuteNonQuery();
-                }
-                else if (ddlrole.SelectedValue == "Seller")
-                {
-                    string qrySeller = "INSERT INTO seller_tbl(User_Id, FullName, Mobile, City) VALUES(" 
-                        + newUserId + ", '" 
-                        + txtregname.Text.Trim() + "', '" 
-                        + mobile + "', '" 
-                        + city + "')";
-
-                    cmd = new SqlCommand(qrySeller, con);
-                    cmd.ExecuteNonQuery();
-                }
-
-                // Clear input fields
-                txtregname.Text = "";
-                txtregemail.Text = "";
-                txtregpass.Text = "";
-                txtregmobile.Text = "";
-                txtregcity.Text = "";
-
-                Response.Write("<script>alert('Registration Successful! Please Sign In.');window.location='Login.aspx';</script>");
+                ClientScript.RegisterStartupScript(GetType(), "regFields", "alert('Please fill in Name, Email and Password.');", true);
+                return;
             }
-            else
+
+            getcon();
+
+            cmd = new SqlCommand("SELECT COUNT(*) FROM user_tbl WHERE Email = @Email", con);
+            cmd.Parameters.AddWithValue("@Email", email);
+            if (Convert.ToInt32(cmd.ExecuteScalar()) > 0)
             {
-                Response.Write("<script>alert('Please fill in Name, Email and Password.');</script>");
+                con.Close();
+                ClientScript.RegisterStartupScript(GetType(), "regExists", "alert('Email already registered! Please sign in.');", true);
+                return;
             }
+
+            cmd = new SqlCommand("INSERT INTO user_tbl (Email, Password, Role) VALUES (@Email, @Password, @Role); SELECT SCOPE_IDENTITY();", con);
+            cmd.Parameters.AddWithValue("@Email", email);
+            cmd.Parameters.AddWithValue("@Password", password);
+            cmd.Parameters.AddWithValue("@Role", role);
+            int newUserId = Convert.ToInt32(cmd.ExecuteScalar());
+
+            string profileTable = role == "Seller" ? "seller_tbl" : "buyer_tbl";
+            cmd = new SqlCommand("INSERT INTO " + profileTable + " (User_Id, FullName, Mobile, City) VALUES (@UserId, @FullName, @Mobile, @City)", con);
+            cmd.Parameters.AddWithValue("@UserId", newUserId);
+            cmd.Parameters.AddWithValue("@FullName", name);
+            cmd.Parameters.AddWithValue("@Mobile", mobile);
+            cmd.Parameters.AddWithValue("@City", city);
+            cmd.ExecuteNonQuery();
+
+            con.Close();
+            clear();
+
+            ClientScript.RegisterStartupScript(GetType(), "regOk", "alert('Registration Successful! Please Sign In.'); window.location='Login.aspx';", true);
         }
     }
 }

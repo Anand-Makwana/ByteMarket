@@ -12,5 +12,7 @@ namespace ByteMarket
         protected global::System.Web.UI.WebControls.Button btnPublishProduct;
         protected global::System.Web.UI.WebControls.Repeater rptMyProducts;
         protected global::System.Web.UI.WebControls.Repeater rptSalesOrders;
+        protected global::System.Web.UI.WebControls.Button btnRequestPayout;
+        protected global::System.Web.UI.WebControls.Repeater rptSellerPayouts;
     }
 }

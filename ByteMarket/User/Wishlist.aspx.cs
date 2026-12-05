@@ -18,10 +18,7 @@ namespace ByteMarket
         void getcon()
         {
             con = new SqlConnection(s);
-            if (con.State == ConnectionState.Closed)
-            {
-                con.Open();
-            }
+            con.Open();
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -88,89 +85,76 @@ namespace ByteMarket
 
         void fillwishlist()
         {
+            if (!int.TryParse(Session["uid"].ToString(), out int uid)) return;
+
             try
             {
                 getcon();
-                string uid = Session["uid"].ToString();
-
-                cmd = new SqlCommand("SELECT * FROM wishlist_tbl WHERE User_Id=" + uid + " ORDER BY Wishlist_Id DESC", con);
+                cmd = new SqlCommand("SELECT * FROM wishlist_tbl WHERE User_Id = @Uid ORDER BY Wishlist_Id DESC", con);
+                cmd.Parameters.AddWithValue("@Uid", uid);
                 da = new SqlDataAdapter(cmd);
                 ds = new DataSet();
                 da.Fill(ds);
+                con.Close();
 
                 int count = ds.Tables[0].Rows.Count;
                 lblWishCount.Text = count.ToString();
 
-                if (count > 0)
-                {
-                    rptWishlist.DataSource = ds;
-                    rptWishlist.DataBind();
-                    pnlEmpty.Visible = false;
-                    rptWishlist.Visible = true;
-                }
-                else
-                {
-                    rptWishlist.Visible = false;
-                    pnlEmpty.Visible = true;
-                }
+                rptWishlist.DataSource = ds;
+                rptWishlist.DataBind();
+                rptWishlist.Visible = count > 0;
+                pnlEmpty.Visible = count == 0;
             }
-            catch (Exception ex)
+            catch
             {
                 lblMsg.Text = "Error loading wishlist.";
                 lblMsg.ForeColor = System.Drawing.Color.Red;
-            }
-            finally
-            {
-                if (con != null && con.State == ConnectionState.Open)
-                {
-                    con.Close();
-                }
             }
         }
 
         protected void rptWishlist_ItemCommand(object source, RepeaterCommandEventArgs e)
         {
+            if (!int.TryParse(Session["uid"].ToString(), out int uid)) return;
+
             if (e.CommandName == "RemoveWish")
             {
+                if (!int.TryParse(e.CommandArgument.ToString(), out int wishId)) return;
+
                 try
                 {
-                    string wishId = e.CommandArgument.ToString();
                     getcon();
-
-                    cmd = new SqlCommand("DELETE FROM wishlist_tbl WHERE Wishlist_Id=" + wishId + " AND User_Id=" + Session["uid"].ToString(), con);
+                    cmd = new SqlCommand("DELETE FROM wishlist_tbl WHERE Wishlist_Id = @Wid AND User_Id = @Uid", con);
+                    cmd.Parameters.AddWithValue("@Wid", wishId);
+                    cmd.Parameters.AddWithValue("@Uid", uid);
                     cmd.ExecuteNonQuery();
+                    con.Close();
 
                     lblMsg.Text = "Item removed from wishlist.";
                     lblMsg.ForeColor = System.Drawing.Color.Green;
-
                     fillwishlist();
                 }
-                catch (Exception ex)
+                catch
                 {
                     lblMsg.Text = "Unable to remove item.";
                     lblMsg.ForeColor = System.Drawing.Color.Red;
                 }
-                finally
-                {
-                    if (con != null && con.State == ConnectionState.Open)
-                    {
-                        con.Close();
-                    }
-                }
             }
             else if (e.CommandName == "AddToCart")
             {
+                if (!int.TryParse(e.CommandArgument.ToString(), out int pid)) return;
+
                 try
                 {
-                    string pid = e.CommandArgument.ToString();
-                    string uid = Session["uid"].ToString();
                     getcon();
 
-                    cmd = new SqlCommand("SELECT Title, Category, Price FROM wishlist_tbl WHERE Product_Id=" + pid + " AND User_Id=" + uid, con);
-                    SqlDataReader dr = cmd.ExecuteReader();
                     string title = "Digital Product";
                     string cat = "General";
-                    decimal price = 19;
+                    decimal price = 19m;
+
+                    cmd = new SqlCommand("SELECT TOP 1 Title, Category, Price FROM wishlist_tbl WHERE Product_Id = @Pid AND User_Id = @Uid", con);
+                    cmd.Parameters.AddWithValue("@Pid", pid);
+                    cmd.Parameters.AddWithValue("@Uid", uid);
+                    SqlDataReader dr = cmd.ExecuteReader();
                     if (dr.Read())
                     {
                         title = dr["Title"].ToString();
@@ -179,29 +163,23 @@ namespace ByteMarket
                     }
                     dr.Close();
 
-                    cmd = new SqlCommand("SELECT COUNT(*) FROM cart_tbl WHERE User_Id=" + uid + " AND Product_Id=" + pid, con);
-                    int count = Convert.ToInt32(cmd.ExecuteScalar());
-
-                    if (count > 0)
-                    {
-                        cmd = new SqlCommand("UPDATE cart_tbl SET Quantity = Quantity + 1 WHERE User_Id=" + uid + " AND Product_Id=" + pid, con);
-                        cmd.ExecuteNonQuery();
-                    }
-                    else
-                    {
-                        cmd = new SqlCommand("INSERT INTO cart_tbl (User_Id, Product_Id, Title, Category, Price, Quantity) VALUES (" + uid + ", " + pid + ", '" + title.Replace("'", "''") + "', '" + cat.Replace("'", "''") + "', " + price + ", 1)", con);
-                        cmd.ExecuteNonQuery();
-                    }
+                    string upsertSql = "IF EXISTS (SELECT 1 FROM cart_tbl WHERE User_Id = @Uid AND Product_Id = @Pid AND License = 'Standard License') " +
+                                       "UPDATE cart_tbl SET Quantity = Quantity + 1 WHERE User_Id = @Uid AND Product_Id = @Pid AND License = 'Standard License' " +
+                                       "ELSE INSERT INTO cart_tbl (User_Id, Product_Id, Title, Category, Price, Quantity, License) VALUES (@Uid, @Pid, @Title, @Cat, @Price, 1, 'Standard License')";
+                    cmd = new SqlCommand(upsertSql, con);
+                    cmd.Parameters.AddWithValue("@Uid", uid);
+                    cmd.Parameters.AddWithValue("@Pid", pid);
+                    cmd.Parameters.AddWithValue("@Title", title);
+                    cmd.Parameters.AddWithValue("@Cat", cat);
+                    cmd.Parameters.AddWithValue("@Price", price);
+                    cmd.ExecuteNonQuery();
+                    con.Close();
 
                     Response.Redirect("~/User/Cart.aspx");
                 }
-                catch (Exception)
+                catch
                 {
                     Response.Redirect("~/User/Cart.aspx");
-                }
-                finally
-                {
-                    if (con != null && con.State == ConnectionState.Open) con.Close();
                 }
             }
         }

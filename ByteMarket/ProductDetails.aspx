@@ -249,17 +249,28 @@
             });
 
             const wishBtn = document.getElementById('btnWishlistToggle');
-            updateWishlistButton(wishBtn, currentProduct.id);
+            syncWishlistState(wishBtn, currentProduct.id);
+
             wishBtn.addEventListener('click', function (e) {
-                e.preventDefault();
-                e.stopPropagation();
-                ByteMarketStore.toggleWishlist(currentProduct.id, e);
-                updateWishlistButton(wishBtn, currentProduct.id);
+                ByteMarketStore.handleWishlistClick(e, currentProduct.id, function (status) {
+                    setWishlistButtonState(wishBtn, status === 'added');
+                });
             });
         });
 
-        function updateWishlistButton(btn, prodId) {
-            const inList = ByteMarketStore.isInWishlist(prodId);
+        function syncWishlistState(btn, prodId) {
+            setWishlistButtonState(btn, false);
+            fetch(ByteMarketStore.getBaseUrl() + 'ToggleWishlist.aspx')
+                .then(r => r.json())
+                .then(d => {
+                    if (d.ids && Array.isArray(d.ids)) {
+                        setWishlistButtonState(btn, d.ids.includes(Number(prodId)));
+                    }
+                })
+                .catch(() => {});
+        }
+
+        function setWishlistButtonState(btn, inList) {
             const content = document.getElementById('wishlistBtnContent');
             if (inList) {
                 content.innerHTML = `${ByteIcons.heartFilled} In Wishlist (Click to remove)`;

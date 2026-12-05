@@ -10,96 +10,65 @@ namespace ByteMarket
     {
         SqlConnection con;
         SqlCommand cmd;
-        SqlDataAdapter da;
-        DataSet ds;
         string s = ConfigurationManager.ConnectionStrings["dbstring"].ConnectionString;
 
         void getcon()
         {
             con = new SqlConnection(s);
-            if (con.State == ConnectionState.Closed)
-            {
-                con.Open();
-            }
+            con.Open();
         }
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            getcon();
         }
 
         protected void btnlogin_Click(object sender, EventArgs e)
         {
-            if (!string.IsNullOrEmpty(txteml.Text) && !string.IsNullOrEmpty(txtpass.Text))
+            string email = txteml.Text.Trim();
+            string password = txtpass.Text.Trim();
+
+            if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
             {
-                getcon();
-
-                cmd = new SqlCommand("SELECT COUNT(*) FROM user_tbl WHERE Email='" + txteml.Text.Trim() + "' AND Password='" + txtpass.Text.Trim() + "'", con);
-                int count = Convert.ToInt32(cmd.ExecuteScalar());
-
-                if (count > 0)
-                {
-                    // Fetch User_Id and Role from user_tbl
-                    cmd = new SqlCommand("SELECT User_Id, Role FROM user_tbl WHERE Email='" + txteml.Text.Trim() + "' AND Password='" + txtpass.Text.Trim() + "'", con);
-                    SqlDataReader dr = cmd.ExecuteReader();
-
-                    string uid = "";
-                    string role = "";
-
-                    if (dr.Read())
-                    {
-                        uid = dr["User_Id"].ToString();
-                        role = dr["Role"].ToString();
-                    }
-                    dr.Close();
-
-                    // Fetch FullName from respective role table (buyer_tbl or seller_tbl)
-                    string displayName = txteml.Text.Trim();
-
-                    if (role == "Buyer")
-                    {
-                        cmd = new SqlCommand("SELECT FullName FROM buyer_tbl WHERE User_Id=" + uid, con);
-                        object nameObj = cmd.ExecuteScalar();
-                        if (nameObj != null) displayName = nameObj.ToString();
-                    }
-                    else if (role == "Seller")
-                    {
-                        cmd = new SqlCommand("SELECT FullName FROM seller_tbl WHERE User_Id=" + uid, con);
-                        object nameObj = cmd.ExecuteScalar();
-                        if (nameObj != null) displayName = nameObj.ToString();
-                    }
-
-                    Session["uid"] = uid;
-                    Session["user"] = displayName;
-                    Session["email"] = txteml.Text.Trim();
-                    Session["role"] = role;
-
-                    if (role == "Buyer")
-                    {
-                        Response.Redirect("User/BuyerDashboard.aspx");
-                    }
-                    else if (role == "Seller")
-                    {
-                        Response.Redirect("Seller/SellerDashboard.aspx");
-                    }
-                    else if (role == "Admin")
-                    {
-                        Response.Redirect("Admin/AdminDashboard.aspx");
-                    }
-                    else
-                    {
-                        Response.Redirect("User/BuyerDashboard.aspx");
-                    }
-                }
-                else
-                {
-                    Response.Write("<script>alert('Invalid Email or Password');</script>");
-                }
+                ClientScript.RegisterStartupScript(GetType(), "loginAlert", "alert('Please enter Email and Password.');", true);
+                return;
             }
+
+            getcon();
+
+            string query = "SELECT u.User_Id, u.Role, COALESCE(b.FullName, s.FullName, u.Email) AS DisplayName " +
+                           "FROM user_tbl u " +
+                           "LEFT JOIN buyer_tbl b ON u.User_Id = b.User_Id " +
+                           "LEFT JOIN seller_tbl s ON u.User_Id = s.User_Id " +
+                           "WHERE u.Email = @Email AND u.Password = @Password";
+
+            cmd = new SqlCommand(query, con);
+            cmd.Parameters.AddWithValue("@Email", email);
+            cmd.Parameters.AddWithValue("@Password", password);
+            SqlDataReader dr = cmd.ExecuteReader();
+
+            if (!dr.Read())
+            {
+                dr.Close();
+                con.Close();
+                ClientScript.RegisterStartupScript(GetType(), "loginFail", "alert('Invalid Email or Password.');", true);
+                return;
+            }
+
+            string role = dr["Role"].ToString().Trim();
+            Session["uid"] = dr["User_Id"].ToString();
+            Session["user"] = dr["DisplayName"].ToString();
+            Session["email"] = email;
+            Session["role"] = role;
+
+            dr.Close();
+            con.Close();
+
+            if (role.Equals("Seller", StringComparison.OrdinalIgnoreCase))
+                Response.Redirect("Seller/SellerDashboard.aspx");
+            else if (role.Equals("Admin", StringComparison.OrdinalIgnoreCase))
+                Response.Redirect("Admin/AdminDashboard.aspx");
             else
-            {
-                Response.Write("<script>alert('Please enter Email and Password');</script>");
-            }
+                Response.Redirect("User/BuyerDashboard.aspx");
         }
     }
 }

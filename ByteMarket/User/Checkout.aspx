@@ -133,9 +133,22 @@
                     </ItemTemplate>
                 </asp:Repeater>
 
+                <div style="margin-top: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border-color);">
+                    <label class="form-label" style="font-size: 0.85rem;">Have a Promo Code?</label>
+                    <div style="display: flex; gap: 8px;">
+                        <asp:TextBox ID="txtPromoCode" runat="server" CssClass="form-control" placeholder="Enter code (e.g. BYTE30)"></asp:TextBox>
+                        <asp:Button ID="btnApplyPromo" runat="server" Text="Apply" CssClass="btn btn-outline btn-sm" OnClick="btnApplyPromo_Click" CausesValidation="false" />
+                    </div>
+                    <asp:Label ID="lblPromoMsg" runat="server" style="font-size: 0.82rem; display: block; margin-top: 6px;"></asp:Label>
+                </div>
+
                 <div class="summary-line" style="margin-top: 16px;">
                     <span>Subtotal</span>
                     <span style="font-weight: 700;">$<asp:Label ID="lblSubtotal" runat="server" Text="0.00"></asp:Label></span>
+                </div>
+                <div class="summary-line">
+                    <span>Discount</span>
+                    <span style="color: var(--accent-teal); font-weight: 700;">-$<asp:Label ID="lblDiscount" runat="server" Text="0.00"></asp:Label></span>
                 </div>
                 <div class="summary-line">
                     <span>Tax & Licensing</span>

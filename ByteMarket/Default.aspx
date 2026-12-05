@@ -166,8 +166,12 @@
                     </p>
                 </div>
                 <div style="display: flex; gap: 14px;">
-                    <a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx") %>' class="btn btn-primary btn-lg" onclick="ByteMarketStore.switchRole('seller', event)">Start Selling Today</a>
-                    <a href='<%= ResolveUrl("~/Login.aspx") %>' class="btn btn-secondary btn-lg">Creator Login</a>
+                    <% if (Session["role"] != null && Session["role"].ToString().Trim().Equals("Seller", StringComparison.OrdinalIgnoreCase)) { %>
+                        <a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx") %>' class="btn btn-primary btn-lg">Go to Seller Dashboard</a>
+                    <% } else { %>
+                        <a href='<%= ResolveUrl("~/Register.aspx?role=Seller") %>' class="btn btn-primary btn-lg">Start Selling Today</a>
+                        <a href='<%= ResolveUrl("~/Login.aspx") %>' class="btn btn-secondary btn-lg">Creator Login</a>
+                    <% } %>
                 </div>
             </div>
         </div>

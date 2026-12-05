@@ -2112,3 +2112,115 @@ p {
     gap: 2px !important;
   }
 }
+
+
+/* ==========================================================================
+   Role-Based Header & Dashboard UI Themes (Admin, Seller, Buyer)
+   ========================================================================== */
+.role-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.role-pill-admin {
+  background-color: var(--danger-light);
+  color: var(--danger);
+  border: 1px solid #fecaca;
+}
+
+.role-pill-seller {
+  background-color: var(--accent-purple-light);
+  color: var(--accent-purple);
+  border: 1px solid #ddd6fe;
+}
+
+.role-pill-buyer {
+  background-color: var(--accent-teal-light);
+  color: var(--accent-teal);
+  border: 1px solid #99f6e4;
+}
+
+/* 1. Admin Role UI */
+.top-bar-admin {
+  background: linear-gradient(90deg, #0f172a 0%, #7f1d1d 100%);
+}
+
+.header-admin {
+  border-bottom: 2px solid var(--danger);
+}
+
+body.role-admin .brand-icon {
+  background: linear-gradient(135deg, var(--danger) 0%, #1e293b 100%);
+}
+
+body.role-admin .nav-link:hover,
+body.role-admin .dash-nav-item:hover,
+body.role-admin .dash-nav-item.active {
+  background-color: var(--danger-light);
+  color: var(--danger);
+}
+
+.dash-hero {
+  border-bottom: 1px solid var(--border-color);
+  padding: 32px 0;
+}
+
+.dash-hero-admin {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #7f1d1d 100%);
+  border-bottom: 2px solid var(--danger);
+}
+
+/* 2. Seller Role UI */
+.top-bar-seller {
+  background: linear-gradient(90deg, #5b21b6 0%, #7c3aed 100%);
+}
+
+.header-seller {
+  border-bottom: 2px solid var(--accent-purple);
+}
+
+body.role-seller .brand-icon {
+  background: linear-gradient(135deg, var(--accent-purple) 0%, var(--primary) 100%);
+}
+
+body.role-seller .nav-link:hover,
+body.role-seller .dash-nav-item:hover,
+body.role-seller .dash-nav-item.active {
+  background-color: var(--accent-purple-light);
+  color: var(--accent-purple);
+}
+
+.dash-hero-seller {
+  background: linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%);
+  border-bottom: 2px solid #ddd6fe;
+}
+
+/* 3. Buyer Role UI */
+.header-buyer {
+  border-bottom: 1px solid var(--border-color);
+}
+
+body.role-buyer .dash-nav-item:hover,
+body.role-buyer .dash-nav-item.active {
+  background-color: var(--accent-teal-light);
+  color: var(--accent-teal);
+}
+
+.dash-hero-buyer {
+  background: linear-gradient(135deg, #f0fdfa 0%, #f8fafc 100%);
+  border-bottom: 1px solid #ccfbf1;
+}
+
+/* Keep sidebar avatar circular and prevent long emails from overflowing card */
+.dash-avatar-lg {
+  flex-shrink: 0;
+}
+
+.dash-user-header > div:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

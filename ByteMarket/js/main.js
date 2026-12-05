@@ -1,26 +1,8 @@
-/**
- * ByteMarket — Main Frontend Script
- * Pure frontend demonstration mode: All cart, order, and download functions are display-only UI.
- * No file downloads to disk, no backend processing.
- */
 
 const ByteMarketStore = {
   getBaseUrl: function() {
     return (window.ByteMarketConfig && window.ByteMarketConfig.baseUrl) ? window.ByteMarketConfig.baseUrl : '/';
   },
-
-  // Static demo user
-  getUser: function() {
-    return {
-      isLoggedIn: true,
-      name: 'Alex Rivera',
-      email: 'alex.rivera@example.com',
-      role: 'buyer',
-      avatarText: 'AR'
-    };
-  },
-
-  setUser: function(user) {},
 
   switchRole: function(role, event = null) {
     if (event) event.preventDefault();
@@ -32,10 +14,9 @@ const ByteMarketStore = {
 
   logout: function(event = null) {
     if (event) event.preventDefault();
-    window.location.href = this.getBaseUrl() + 'Login.aspx';
+    window.location.href = this.getBaseUrl() + 'Logout.aspx';
   },
 
-  // Static products retrieval
   getAllProducts: function() {
     return (typeof ByteMarketData !== 'undefined' && ByteMarketData.products) ? ByteMarketData.products : [];
   },
@@ -86,58 +67,12 @@ const ByteMarketStore = {
       });
   },
 
-  removeFromCart: function(productId, license = null, event = null) {
+  handleWishlistClick: function(event, productId, onDone = null) {
     if (event) {
       event.preventDefault();
       event.stopPropagation();
     }
-    this.showToast('Frontend Demo: Item removed', 'info');
-  },
-
-  updateCartQty: function(productId, license, newQty, event = null) {
-    if (event) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  },
-
-  clearCart: function() {
-    this.showToast('Frontend Demo: Cart cleared', 'info');
-  },
-
-  // Turn off real file downloads — frontend demo notice only
-  downloadAsset: function(title, filename = null, event = null) {
-    if (event) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-    this.showToast('Frontend Demonstration: File download simulation', 'info');
-  },
-
-  // Wishlist visual demonstration methods
-  getWishlist: function() {
-    return [];
-  },
-
-  isInWishlist: function(productId) {
-    return false;
-  },
-
-  toggleWishlist: function(productId, event = null) {
-    if (event) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-    this.showToast('Frontend Demo: Wishlist updated', 'teal');
-    return true;
-  },
-
-  handleWishlistClick: function(event, productId) {
-    if (event) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-    const btn = event.currentTarget;
+    const btn = event ? event.currentTarget : null;
     const product = this.getProductById(productId) || {};
     const title = encodeURIComponent(product.title || 'Digital Product');
     const category = encodeURIComponent(product.category || 'General');
@@ -163,28 +98,29 @@ const ByteMarketStore = {
         }
 
         if (data.status === 'added') {
-          if (btn) {
+          if (btn && !onDone) {
             btn.classList.add('active');
             btn.innerHTML = ByteIcons.heartFilled;
           }
           this.showToast('Product added to your Wishlist!', 'teal');
         } else if (data.status === 'removed') {
-          if (btn) {
+          if (btn && !onDone) {
             btn.classList.remove('active');
             btn.innerHTML = ByteIcons.heart;
           }
           this.showToast('Product removed from Wishlist', 'info');
         }
+
+        if (onDone) onDone(data.status, data.total);
       })
-      .catch(err => {
+      .catch(() => {
         this.showToast('Unable to update wishlist', 'danger');
       });
   },
 
   // Universal Product Card Renderer
   renderProductCard: function(product) {
-    const isWished = this.isInWishlist(product.id);
-    const heartSvg = isWished ? ByteIcons.heartFilled : ByteIcons.heart;
+    const heartSvg = ByteIcons.heart;
     const starSvg = ByteIcons.star;
     const base = this.getBaseUrl();
 
@@ -193,7 +129,7 @@ const ByteMarketStore = {
         <div class="product-thumb">
           <img src="${product.image}" alt="${product.title}" loading="lazy" />
           <div class="thumb-actions">
-            <button type="button" class="action-icon-btn ${isWished ? 'active' : ''}" 
+            <button type="button" class="action-icon-btn" 
                     title="Wishlist" 
                     onclick="ByteMarketStore.handleWishlistClick(event, ${product.id})">
               ${heartSvg}

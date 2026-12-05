@@ -1,4 +1,4 @@
-﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site.Master.cs" Inherits="ByteMarket.Site" %>
+<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site.Master.cs" Inherits="ByteMarket.Site" %>
 
 <!DOCTYPE html>
 <html lang="en">
@@ -6,7 +6,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <meta name="description" content="ByteMarket â€” Premium Digital Products Marketplace. Discover website templates, UI kits, vector icons, 3D graphics and themes." />
+    <meta name="description" content="ByteMarket - Premium Digital Products Marketplace. Discover website templates, UI kits, vector icons, 3D graphics and themes." />
     <meta name="author" content="ByteMarket" />
     <meta name="theme-color" content="#ffffff" />
     <title><%: Page.Title %> - ByteMarket Digital Products</title>
@@ -17,7 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
     <!-- ByteMarket Light Mode Design System -->
-    <link href="~/css/style.css?v=2" rel="stylesheet" type="text/css" />
+    <link href="~/css/style.css?v=4" rel="stylesheet" type="text/css" />
 
     <!-- Vector SVG Icons -->
     <script src='<%= ResolveUrl("~/js/icons.js") %>'></script>
@@ -32,109 +32,231 @@
     <asp:ContentPlaceHolder ID="head" runat="server">
     </asp:ContentPlaceHolder>
 </head>
-<body>
+<body class="<%= RoleBodyClass %>">
     <form id="form1" runat="server">
-        <!-- Top Promotional Announcement Bar -->
-        <div class="top-promo-bar">
-            <div class="container">
-                <span class="badge">Special Offer</span>
-                <span>Get <strong>30% OFF</strong> all UI kits and Website templates this week with code <strong>BYTE30</strong></span>
+
+        <%-- ============================================================
+             ROLE 1: ADMIN HEADER UI
+             ============================================================ --%>
+        <% if (LoggedRole == "Admin") { %>
+            <div class="top-promo-bar top-bar-admin">
+                <div class="container">
+                    <span class="badge">Admin Mode</span>
+                    <span>System Administration Panel &mdash; Manage products, categories, users &amp; orders</span>
+                </div>
             </div>
-        </div>
 
-        <!-- Sticky Site Header -->
-        <header class="site-header">
-            <div class="container container-wide">
-                <div class="nav-row">
-                    <!-- Brand Logo -->
-                    <a href='<%= ResolveUrl("~/Default.aspx") %>' class="brand-logo" title="ByteMarket Home">
-                        <div class="brand-icon">BM</div>
-                        <div class="brand-text">Byte<span>Market</span></div>
-                    </a>
-
-                    <!-- Main Navigation Links -->
-                    <nav class="main-nav" id="mainNavLinks">
-                        <a href='<%= ResolveUrl("~/Default.aspx") %>' class="nav-link">Home</a>
-                        <a href='<%= ResolveUrl("~/Products.aspx") %>' class="nav-link">Explore Products</a>
-                        <a href='<%= ResolveUrl("~/About.aspx") %>' class="nav-link">About Us</a>
-                        <a href='<%= ResolveUrl("~/Contact.aspx") %>' class="nav-link">Contact Us</a>
-                    </nav>
-
-                    <!-- Nav Quick Search -->
-                    <div class="nav-search">
-                        <span class="search-icon" style="display: flex; align-items: center;">
-                            <script>document.write(ByteIcons.search);</script>
-                        </span>
-                        <input type="text" id="headerSearchInput" placeholder="Search templates, UI kits, fonts..." />
-                    </div>
-
-                    <!-- Nav Actions (Wishlist, Cart, Account) -->
-                    <div class="nav-actions">
-                        <!-- Wishlist -->
-                        <a href='<%= ResolveUrl("~/User/Wishlist.aspx") %>' class="icon-btn" title="View Wishlist">
-                            <span style="display: flex; align-items: center;">
-                                <script>document.write(ByteIcons.heart);</script>
-                            </span>
-                            <span class="badge-count" id="headerWishlistBadge" style='<%= WishlistCount > 0 ? "display: flex;" : "display: none;" %>'><%= WishlistCount %></span>
+            <header class="site-header header-admin">
+                <div class="container container-wide">
+                    <div class="nav-row">
+                        <!-- Admin Brand -->
+                        <a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx") %>' class="brand-logo" title="Admin Dashboard">
+                            <div class="brand-icon">BM</div>
+                            <div class="brand-text">Byte<span>Market</span></div>
+                            <span class="role-pill role-pill-admin">Admin</span>
                         </a>
 
-                        <!-- Shopping Cart -->
-                        <a href='<%= ResolveUrl("~/User/Cart.aspx") %>' class="icon-btn" title="View Cart">
-                            <span style="display: flex; align-items: center;">
-                                <script>document.write(ByteIcons.cart);</script>
-                            </span>
-                            <span class="badge-count" id="headerCartBadge" style='<%= CartCount > 0 ? "display: flex;" : "display: none;" %>'><%= CartCount %></span>
-                        </a>
+                        <!-- Admin Navigation Links -->
+                        <nav class="main-nav" id="mainNavLinks">
+                            <a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx") %>' class="nav-link">Overview</a>
+                            <a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx?tab=products") %>' class="nav-link">Approvals</a>
+                            <a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx?tab=add-product") %>' class="nav-link">Add Product</a>
+                            <a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx?tab=categories") %>' class="nav-link">Categories</a>
+                            <a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx?tab=users") %>' class="nav-link">Users</a>
+                            <a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx?tab=orders") %>' class="nav-link">Orders</a>
+                            <a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx?tab=coupons") %>' class="nav-link">Coupons</a>
+                            <a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx?tab=payouts") %>' class="nav-link">Payouts</a>
+                        </nav>
 
-                        <!-- User Profile Menu -->
-                        <div class="user-dropdown">
-                            <div class="user-trigger" id="userMenuTrigger">
-                                <% if (IsLoggedIn) { %>
+                        <!-- Admin Header Actions -->
+                        <div class="nav-actions">
+                            <a href='<%= ResolveUrl("~/Default.aspx") %>' class="btn btn-outline btn-sm">Visit Store</a>
+
+                            <div class="user-dropdown">
+                                <div class="user-trigger" id="userMenuTrigger">
                                     <div class="user-avatar" id="headerUserAvatar"><%= LoggedUserAvatar %></div>
                                     <span class="user-name" id="headerUserName"><%= LoggedUserName %></span>
-                                <% } else { %>
-                                    <div class="user-avatar" id="headerUserAvatar">?</div>
-                                    <span class="user-name" id="headerUserName">Account</span>
-                                <% } %>
-                                <span style="font-size: 0.75rem; color: var(--text-muted);">&#9662;</span>
-                            </div>
+                                    <span style="font-size: 0.75rem; color: var(--text-muted);">&#9662;</span>
+                                </div>
 
-                            <div class="dropdown-menu" id="userDropdownMenu">
-                                <% if (IsLoggedIn) { %>
+                                <div class="dropdown-menu" id="userDropdownMenu">
                                     <div style="padding: 10px 18px 6px 18px;">
                                         <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);"><%= LoggedUserName %></div>
-                                        <div style="font-size: 0.75rem; color: var(--text-muted);"><%= LoggedRole %></div>
+                                        <div style="font-size: 0.75rem; color: var(--danger); font-weight: 600;">Super Admin</div>
                                     </div>
                                     <div class="dropdown-divider"></div>
-                                    <% if (LoggedRole == "Buyer") { %>
+                                    <a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx") %>'>Admin Portal</a>
+                                    <a href='<%= ResolveUrl("~/Default.aspx") %>'>Public Storefront</a>
+                                    <div class="dropdown-divider"></div>
+                                    <a href='<%= ResolveUrl("~/Logout.aspx") %>' style="color: var(--danger);">Sign Out</a>
+                                </div>
+                            </div>
+
+                            <button type="button" class="mobile-toggle" id="mobileNavToggle" aria-label="Toggle navigation">&#9776;</button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+        <%-- ============================================================
+             ROLE 2: SELLER HEADER UI
+             ============================================================ --%>
+        <% } else if (LoggedRole == "Seller") { %>
+            <div class="top-promo-bar top-bar-seller">
+                <div class="container">
+                    <span class="badge">Seller Hub</span>
+                    <span>Creator Studio &mdash; Publish digital assets and earn <strong>85% royalty</strong> on every sale</span>
+                </div>
+            </div>
+
+            <header class="site-header header-seller">
+                <div class="container container-wide">
+                    <div class="nav-row">
+                        <!-- Seller Brand -->
+                        <a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx") %>' class="brand-logo" title="Seller Dashboard">
+                            <div class="brand-icon">BM</div>
+                            <div class="brand-text">Byte<span>Market</span></div>
+                            <span class="role-pill role-pill-seller">Seller</span>
+                        </a>
+
+                        <!-- Seller Navigation Links -->
+                        <nav class="main-nav" id="mainNavLinks">
+                            <a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx") %>' class="nav-link">Dashboard</a>
+                            <a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx?tab=add-product") %>' class="nav-link">Add Product</a>
+                            <a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx?tab=products") %>' class="nav-link">My Products</a>
+                            <a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx?tab=orders") %>' class="nav-link">Sales</a>
+                            <a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx?tab=payouts") %>' class="nav-link">Payouts</a>
+                            <a href='<%= ResolveUrl("~/Default.aspx") %>' class="nav-link">Public Store</a>
+                        </nav>
+
+                        <!-- Seller Header Actions -->
+                        <div class="nav-actions">
+                            <a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx?tab=add-product") %>' class="btn btn-primary btn-sm">+ New Product</a>
+
+                            <div class="user-dropdown">
+                                <div class="user-trigger" id="userMenuTrigger">
+                                    <div class="user-avatar" id="headerUserAvatar"><%= LoggedUserAvatar %></div>
+                                    <span class="user-name" id="headerUserName"><%= LoggedUserName %></span>
+                                    <span style="font-size: 0.75rem; color: var(--text-muted);">&#9662;</span>
+                                </div>
+
+                                <div class="dropdown-menu" id="userDropdownMenu">
+                                    <div style="padding: 10px 18px 6px 18px;">
+                                        <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);"><%= LoggedUserName %></div>
+                                        <div style="font-size: 0.75rem; color: var(--accent-purple); font-weight: 600;">Verified Seller</div>
+                                    </div>
+                                    <div class="dropdown-divider"></div>
+                                    <a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx") %>'>Seller Dashboard</a>
+                                    <a href='<%= ResolveUrl("~/Default.aspx") %>'>Public Storefront</a>
+                                    <div class="dropdown-divider"></div>
+                                    <a href='<%= ResolveUrl("~/Logout.aspx") %>' style="color: var(--danger);">Sign Out</a>
+                                </div>
+                            </div>
+
+                            <button type="button" class="mobile-toggle" id="mobileNavToggle" aria-label="Toggle navigation">&#9776;</button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+        <%-- ============================================================
+             ROLE 3: BUYER / GUEST HEADER UI
+             ============================================================ --%>
+        <% } else { %>
+            <div class="top-promo-bar">
+                <div class="container">
+                    <span class="badge">Special Offer</span>
+                    <span>Get <strong>30% OFF</strong> all UI kits and Website templates this week with code <strong>BYTE30</strong></span>
+                </div>
+            </div>
+
+            <header class="site-header header-buyer">
+                <div class="container container-wide">
+                    <div class="nav-row">
+                        <!-- Buyer / Storefront Brand -->
+                        <a href='<%= ResolveUrl("~/Default.aspx") %>' class="brand-logo" title="ByteMarket Home">
+                            <div class="brand-icon">BM</div>
+                            <div class="brand-text">Byte<span>Market</span></div>
+                            <% if (IsLoggedIn) { %>
+                                <span class="role-pill role-pill-buyer">Buyer</span>
+                            <% } %>
+                        </a>
+
+                        <!-- Storefront Navigation Links -->
+                        <nav class="main-nav" id="mainNavLinks">
+                            <a href='<%= ResolveUrl("~/Default.aspx") %>' class="nav-link">Home</a>
+                            <a href='<%= ResolveUrl("~/Products.aspx") %>' class="nav-link">Explore Products</a>
+                            <a href='<%= ResolveUrl("~/About.aspx") %>' class="nav-link">About Us</a>
+                            <a href='<%= ResolveUrl("~/Contact.aspx") %>' class="nav-link">Contact Us</a>
+                            <% if (IsLoggedIn) { %>
+                                <a href='<%= ResolveUrl("~/User/BuyerDashboard.aspx") %>' class="nav-link">My Dashboard</a>
+                            <% } %>
+                        </nav>
+
+                        <!-- Nav Quick Search -->
+                        <div class="nav-search">
+                            <span class="search-icon" style="display: flex; align-items: center;">
+                                <script>document.write(ByteIcons.search);</script>
+                            </span>
+                            <input type="text" id="headerSearchInput" placeholder="Search templates, UI kits, fonts..." />
+                        </div>
+
+                        <!-- Nav Actions (Wishlist, Cart, Account) -->
+                        <div class="nav-actions">
+                            <a href='<%= ResolveUrl("~/User/Wishlist.aspx") %>' class="icon-btn" title="View Wishlist">
+                                <span style="display: flex; align-items: center;">
+                                    <script>document.write(ByteIcons.heart);</script>
+                                </span>
+                                <span class="badge-count" id="headerWishlistBadge" style='<%= WishlistCount > 0 ? "display: flex;" : "display: none;" %>'><%= WishlistCount %></span>
+                            </a>
+
+                            <a href='<%= ResolveUrl("~/User/Cart.aspx") %>' class="icon-btn" title="View Cart">
+                                <span style="display: flex; align-items: center;">
+                                    <script>document.write(ByteIcons.cart);</script>
+                                </span>
+                                <span class="badge-count" id="headerCartBadge" style='<%= CartCount > 0 ? "display: flex;" : "display: none;" %>'><%= CartCount %></span>
+                            </a>
+
+                            <div class="user-dropdown">
+                                <div class="user-trigger" id="userMenuTrigger">
+                                    <% if (IsLoggedIn) { %>
+                                        <div class="user-avatar" id="headerUserAvatar"><%= LoggedUserAvatar %></div>
+                                        <span class="user-name" id="headerUserName"><%= LoggedUserName %></span>
+                                    <% } else { %>
+                                        <div class="user-avatar" id="headerUserAvatar">?</div>
+                                        <span class="user-name" id="headerUserName">Account</span>
+                                    <% } %>
+                                    <span style="font-size: 0.75rem; color: var(--text-muted);">&#9662;</span>
+                                </div>
+
+                                <div class="dropdown-menu" id="userDropdownMenu">
+                                    <% if (IsLoggedIn) { %>
+                                        <div style="padding: 10px 18px 6px 18px;">
+                                            <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);"><%= LoggedUserName %></div>
+                                            <div style="font-size: 0.75rem; color: var(--accent-teal); font-weight: 600;">Buyer Account</div>
+                                        </div>
+                                        <div class="dropdown-divider"></div>
                                         <a href='<%= ResolveUrl("~/User/BuyerDashboard.aspx") %>'>My Dashboard</a>
                                         <a href='<%= ResolveUrl("~/User/Wishlist.aspx") %>'>My Wishlist</a>
                                         <a href='<%= ResolveUrl("~/User/Cart.aspx") %>'>My Cart</a>
-                                    <% } else if (LoggedRole == "Seller") { %>
-                                        <a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx") %>'>Seller Dashboard</a>
-                                    <% } else if (LoggedRole == "Admin") { %>
-                                        <a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx") %>'>Admin Portal</a>
+                                        <div class="dropdown-divider"></div>
+                                        <a href='<%= ResolveUrl("~/Logout.aspx") %>' style="color: var(--danger);">Sign Out</a>
+                                    <% } else { %>
+                                        <div style="padding: 10px 18px 6px 18px;">
+                                            <div style="font-size: 0.8rem; color: var(--text-muted);">Welcome to ByteMarket</div>
+                                        </div>
+                                        <a href='<%= ResolveUrl("~/Login.aspx") %>'>Sign In</a>
+                                        <a href='<%= ResolveUrl("~/Register.aspx") %>'>Create Account</a>
                                     <% } %>
-                                    <div class="dropdown-divider"></div>
-                                    <a href='<%= ResolveUrl("~/Logout.aspx") %>' style="color: var(--danger);">Sign Out</a>
-                                <% } else { %>
-                                    <div style="padding: 10px 18px 6px 18px;">
-                                        <div style="font-size: 0.8rem; color: var(--text-muted);">Welcome to ByteMarket</div>
-                                    </div>
-                                    <a href='<%= ResolveUrl("~/Login.aspx") %>'>Sign In</a>
-                                    <a href='<%= ResolveUrl("~/Register.aspx") %>'>Create Account</a>
-                                <% } %>
+                                </div>
                             </div>
-                        </div>
 
-                        <!-- Mobile Hamburger Button -->
-                        <button type="button" class="mobile-toggle" id="mobileNavToggle" aria-label="Toggle navigation">
-                            &#9776;
-                        </button>
+                            <button type="button" class="mobile-toggle" id="mobileNavToggle" aria-label="Toggle navigation">&#9776;</button>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </header>
+            </header>
+        <% } %>
 
         <!-- Main Body Content Placeholder -->
         <main id="main">
@@ -174,17 +296,39 @@
                         </ul>
                     </div>
 
-                    <!-- Column 3: Portals & Dashboards -->
+                    <!-- Column 3: Role-Based Links -->
                     <div>
-                        <h4 class="footer-links-title">Dashboards</h4>
-                        <ul class="footer-links-list">
-                            <li><a href='<%= ResolveUrl("~/User/BuyerDashboard.aspx") %>'>Buyer Dashboard</a></li>
-                            <li><a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx") %>'>Seller Hub (Add Product)</a></li>
-                            <li><a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx") %>'>Admin Management</a></li>
-                            <li><a href='<%= ResolveUrl("~/User/Cart.aspx") %>'>Shopping Cart</a></li>
-                            <li><a href='<%= ResolveUrl("~/User/Wishlist.aspx") %>'>Saved Wishlist</a></li>
-                            <li><a href='<%= ResolveUrl("~/Login.aspx") %>'>Account Access</a></li>
-                        </ul>
+                        <% if (LoggedRole == "Admin") { %>
+                            <h4 class="footer-links-title">Admin Panel</h4>
+                            <ul class="footer-links-list">
+                                <li><a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx") %>'>System Overview</a></li>
+                                <li><a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx?tab=products") %>'>Product Approvals</a></li>
+                                <li><a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx?tab=add-product") %>'>Add New Product</a></li>
+                                <li><a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx?tab=categories") %>'>Categories</a></li>
+                                <li><a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx?tab=users") %>'>User Accounts</a></li>
+                                <li><a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx?tab=orders") %>'>Global Orders Log</a></li>
+                                <li><a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx?tab=coupons") %>'>Promo Codes</a></li>
+                                <li><a href='<%= ResolveUrl("~/Admin/AdminDashboard.aspx?tab=payouts") %>'>Seller Payouts</a></li>
+                            </ul>
+                        <% } else if (LoggedRole == "Seller") { %>
+                            <h4 class="footer-links-title">Seller Hub</h4>
+                            <ul class="footer-links-list">
+                                <li><a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx") %>'>Seller Dashboard</a></li>
+                                <li><a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx?tab=add-product") %>'>Add New Product</a></li>
+                                <li><a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx?tab=products") %>'>My Products</a></li>
+                                <li><a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx?tab=orders") %>'>Sales &amp; Orders</a></li>
+                                <li><a href='<%= ResolveUrl("~/Seller/SellerDashboard.aspx?tab=payouts") %>'>Payouts</a></li>
+                            </ul>
+                        <% } else { %>
+                            <h4 class="footer-links-title">Buyer Account</h4>
+                            <ul class="footer-links-list">
+                                <li><a href='<%= ResolveUrl("~/User/BuyerDashboard.aspx") %>'>Buyer Dashboard</a></li>
+                                <li><a href='<%= ResolveUrl("~/User/Cart.aspx") %>'>Shopping Cart</a></li>
+                                <li><a href='<%= ResolveUrl("~/User/Wishlist.aspx") %>'>Saved Wishlist</a></li>
+                                <li><a href='<%= ResolveUrl("~/Login.aspx") %>'>Account Sign In</a></li>
+                                <li><a href='<%= ResolveUrl("~/Register.aspx") %>'>Create Account</a></li>
+                            </ul>
+                        <% } %>
                     </div>
 
                     <!-- Column 4: Newsletter & Guarantee -->
@@ -221,10 +365,9 @@
 
     <!-- Global Core Scripts -->
     <script src='<%= ResolveUrl("~/js/products-data.js") %>'></script>
-    <script src='<%= ResolveUrl("~/js/main.js?v=1795969499") %>'></script>
+    <script src='<%= ResolveUrl("~/js/main.js?v=1795969500") %>'></script>
 
     <asp:ContentPlaceHolder ID="ScriptsContent" runat="server">
     </asp:ContentPlaceHolder>
 </body>
 </html>
-

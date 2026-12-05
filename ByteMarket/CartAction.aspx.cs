@@ -1,95 +1,103 @@
 using System;
 using System.Configuration;
 using System.Data.SqlClient;
+using System.Web;
+using System.Web.Script.Serialization;
 using System.Web.UI;
 
 namespace ByteMarket
 {
     public partial class CartAction : Page
     {
-        SqlConnection con;
-        SqlCommand cmd;
         string s = ConfigurationManager.ConnectionStrings["dbstring"].ConnectionString;
-
-        void getcon()
-        {
-            con = new SqlConnection(s);
-            con.Open();
-        }
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            Response.ContentType = "application/json";
-
-            if (Session["uid"] == null)
+            if (Session["uid"] == null || !int.TryParse(Session["uid"].ToString(), out int uid))
             {
-                Response.Write("{\"status\":\"not_logged_in\"}");
-                Response.End();
+                SendJson(new { status = "not_logged_in" });
                 return;
             }
 
-            string uid = Session["uid"].ToString();
             string action = Request.QueryString["action"] ?? "add";
-            string pid = Request.QueryString["pid"];
             string title = Request.QueryString["title"] ?? "Digital Product";
             string category = Request.QueryString["category"] ?? "General";
-            string price = Request.QueryString["price"] ?? "19.00";
             string license = Request.QueryString["license"] ?? "Standard License";
+
+            if (!decimal.TryParse(Request.QueryString["price"], out decimal price) || price <= 0)
+                price = 19.00m;
 
             try
             {
-                getcon();
-
-                if (action == "add" && !string.IsNullOrEmpty(pid))
+                using (SqlConnection con = new SqlConnection(s))
                 {
-                    // Check if already in cart with same license
-                    cmd = new SqlCommand("SELECT COUNT(*) FROM cart_tbl WHERE User_Id=" + uid + " AND Product_Id=" + pid + " AND License='" + license.Replace("'", "''") + "'", con);
-                    int count = Convert.ToInt32(cmd.ExecuteScalar());
+                    con.Open();
 
-                    if (count > 0)
+                    if (action == "add" && int.TryParse(Request.QueryString["pid"], out int addPid))
                     {
-                        cmd = new SqlCommand("UPDATE cart_tbl SET Quantity = Quantity + 1 WHERE User_Id=" + uid + " AND Product_Id=" + pid + " AND License='" + license.Replace("'", "''") + "'", con);
-                        cmd.ExecuteNonQuery();
+                        string upsertSql = @"IF EXISTS (SELECT 1 FROM cart_tbl WHERE User_Id = @Uid AND Product_Id = @Pid AND License = @License)
+                                                 UPDATE cart_tbl SET Quantity = Quantity + 1 WHERE User_Id = @Uid AND Product_Id = @Pid AND License = @License
+                                             ELSE
+                                                 INSERT INTO cart_tbl (User_Id, Product_Id, Title, Category, Price, Quantity, License)
+                                                 VALUES (@Uid, @Pid, @Title, @Cat, @Price, 1, @License)";
+
+                        using (SqlCommand cmd = new SqlCommand(upsertSql, con))
+                        {
+                            cmd.Parameters.AddWithValue("@Uid", uid);
+                            cmd.Parameters.AddWithValue("@Pid", addPid);
+                            cmd.Parameters.AddWithValue("@Title", title);
+                            cmd.Parameters.AddWithValue("@Cat", category);
+                            cmd.Parameters.AddWithValue("@Price", price);
+                            cmd.Parameters.AddWithValue("@License", license);
+                            cmd.ExecuteNonQuery();
+                        }
+
+                        SendJson(new { status = "added", total = GetCartTotal(con, uid) });
+                    }
+                    else if (action == "remove" && int.TryParse(Request.QueryString["pid"], out int remPid))
+                    {
+                        using (SqlCommand cmd = new SqlCommand("DELETE FROM cart_tbl WHERE User_Id = @Uid AND Product_Id = @Pid", con))
+                        {
+                            cmd.Parameters.AddWithValue("@Uid", uid);
+                            cmd.Parameters.AddWithValue("@Pid", remPid);
+                            cmd.ExecuteNonQuery();
+                        }
+
+                        SendJson(new { status = "removed", total = GetCartTotal(con, uid) });
+                    }
+                    else if (action == "count")
+                    {
+                        SendJson(new { status = "count", total = GetCartTotal(con, uid) });
                     }
                     else
                     {
-                        cmd = new SqlCommand("INSERT INTO cart_tbl (User_Id, Product_Id, Title, Category, Price, Quantity, License) VALUES (" + uid + ", " + pid + ", '" + title.Replace("'", "''") + "', '" + category.Replace("'", "''") + "', " + price + ", 1, '" + license.Replace("'", "''") + "')", con);
-                        cmd.ExecuteNonQuery();
+                        SendJson(new { status = "error" });
                     }
-
-                    cmd = new SqlCommand("SELECT ISNULL(SUM(Quantity), 0) FROM cart_tbl WHERE User_Id=" + uid, con);
-                    int total = Convert.ToInt32(cmd.ExecuteScalar());
-
-                    Response.Write("{\"status\":\"added\", \"total\":" + total + "}");
-                }
-                else if (action == "remove" && !string.IsNullOrEmpty(pid))
-                {
-                    cmd = new SqlCommand("DELETE FROM cart_tbl WHERE User_Id=" + uid + " AND Product_Id=" + pid, con);
-                    cmd.ExecuteNonQuery();
-
-                    cmd = new SqlCommand("SELECT ISNULL(SUM(Quantity), 0) FROM cart_tbl WHERE User_Id=" + uid, con);
-                    int total = Convert.ToInt32(cmd.ExecuteScalar());
-
-                    Response.Write("{\"status\":\"removed\", \"total\":" + total + "}");
-                }
-                else if (action == "count")
-                {
-                    cmd = new SqlCommand("SELECT ISNULL(SUM(Quantity), 0) FROM cart_tbl WHERE User_Id=" + uid, con);
-                    int total = Convert.ToInt32(cmd.ExecuteScalar());
-
-                    Response.Write("{\"status\":\"count\", \"total\":" + total + "}");
                 }
             }
-            catch (Exception)
+            catch
             {
-                Response.Write("{\"status\":\"error\"}");
+                SendJson(new { status = "error" });
             }
-            finally
-            {
-                if (con != null) con.Close();
-            }
+        }
 
-            Response.End();
+        int GetCartTotal(SqlConnection con, int uid)
+        {
+            using (SqlCommand cmd = new SqlCommand("SELECT ISNULL(SUM(Quantity), 0) FROM cart_tbl WHERE User_Id = @Uid", con))
+            {
+                cmd.Parameters.AddWithValue("@Uid", uid);
+                return Convert.ToInt32(cmd.ExecuteScalar());
+            }
+        }
+
+        void SendJson(object payload)
+        {
+            Response.Clear();
+            Response.ContentType = "application/json";
+            Response.Write(new JavaScriptSerializer().Serialize(payload));
+            Response.Flush();
+            Response.SuppressContent = true;
+            HttpContext.Current.ApplicationInstance.CompleteRequest();
         }
     }
 }

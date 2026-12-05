@@ -18,10 +18,7 @@ namespace ByteMarket
         void getcon()
         {
             con = new SqlConnection(s);
-            if (con.State == ConnectionState.Closed)
-            {
-                con.Open();
-            }
+            con.Open();
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -88,19 +85,19 @@ namespace ByteMarket
 
         void fillcart()
         {
+            if (!int.TryParse(Session["uid"].ToString(), out int uid)) return;
+
             try
             {
                 getcon();
-                string uid = Session["uid"].ToString();
-
-                cmd = new SqlCommand("SELECT * FROM cart_tbl WHERE User_Id=" + uid + " ORDER BY Cart_Id DESC", con);
+                cmd = new SqlCommand("SELECT * FROM cart_tbl WHERE User_Id = @Uid ORDER BY Cart_Id DESC", con);
+                cmd.Parameters.AddWithValue("@Uid", uid);
                 da = new SqlDataAdapter(cmd);
                 ds = new DataSet();
                 da.Fill(ds);
+                con.Close();
 
-                int count = ds.Tables[0].Rows.Count;
-
-                if (count > 0)
+                if (ds.Tables[0].Rows.Count > 0)
                 {
                     rptCart.DataSource = ds;
                     rptCart.DataBind();
@@ -108,14 +105,11 @@ namespace ByteMarket
                     decimal total = 0;
                     foreach (DataRow row in ds.Tables[0].Rows)
                     {
-                        decimal price = Convert.ToDecimal(row["Price"]);
-                        int qty = Convert.ToInt32(row["Quantity"]);
-                        total += (price * qty);
+                        total += Convert.ToDecimal(row["Price"]) * Convert.ToInt32(row["Quantity"]);
                     }
 
                     lblSubtotal.Text = total.ToString("N2");
                     lblTotal.Text = total.ToString("N2");
-
                     pnlCart.Visible = true;
                     pnlEmptyCart.Visible = false;
                 }
@@ -125,24 +119,17 @@ namespace ByteMarket
                     pnlEmptyCart.Visible = true;
                 }
             }
-            catch (Exception)
+            catch
             {
                 lblMsg.Text = "Error loading cart.";
                 lblMsg.ForeColor = System.Drawing.Color.Red;
-            }
-            finally
-            {
-                if (con != null && con.State == ConnectionState.Open)
-                {
-                    con.Close();
-                }
             }
         }
 
         protected void rptCart_ItemCommand(object source, RepeaterCommandEventArgs e)
         {
-            string cartId = e.CommandArgument.ToString();
-            string uid = Session["uid"].ToString();
+            if (!int.TryParse(e.CommandArgument.ToString(), out int cartId)) return;
+            if (!int.TryParse(Session["uid"].ToString(), out int uid)) return;
 
             try
             {
@@ -150,7 +137,9 @@ namespace ByteMarket
 
                 if (e.CommandName == "RemoveItem")
                 {
-                    cmd = new SqlCommand("DELETE FROM cart_tbl WHERE Cart_Id=" + cartId + " AND User_Id=" + uid, con);
+                    cmd = new SqlCommand("DELETE FROM cart_tbl WHERE Cart_Id = @Cid AND User_Id = @Uid", con);
+                    cmd.Parameters.AddWithValue("@Cid", cartId);
+                    cmd.Parameters.AddWithValue("@Uid", uid);
                     cmd.ExecuteNonQuery();
 
                     lblMsg.Text = "Item removed from cart.";
@@ -158,39 +147,29 @@ namespace ByteMarket
                 }
                 else if (e.CommandName == "IncreaseQty")
                 {
-                    cmd = new SqlCommand("UPDATE cart_tbl SET Quantity = Quantity + 1 WHERE Cart_Id=" + cartId + " AND User_Id=" + uid, con);
+                    cmd = new SqlCommand("UPDATE cart_tbl SET Quantity = Quantity + 1 WHERE Cart_Id = @Cid AND User_Id = @Uid", con);
+                    cmd.Parameters.AddWithValue("@Cid", cartId);
+                    cmd.Parameters.AddWithValue("@Uid", uid);
                     cmd.ExecuteNonQuery();
                 }
                 else if (e.CommandName == "DecreaseQty")
                 {
-                    cmd = new SqlCommand("SELECT Quantity FROM cart_tbl WHERE Cart_Id=" + cartId + " AND User_Id=" + uid, con);
-                    int currentQty = Convert.ToInt32(cmd.ExecuteScalar());
-
-                    if (currentQty > 1)
-                    {
-                        cmd = new SqlCommand("UPDATE cart_tbl SET Quantity = Quantity - 1 WHERE Cart_Id=" + cartId + " AND User_Id=" + uid, con);
-                        cmd.ExecuteNonQuery();
-                    }
-                    else
-                    {
-                        cmd = new SqlCommand("DELETE FROM cart_tbl WHERE Cart_Id=" + cartId + " AND User_Id=" + uid, con);
-                        cmd.ExecuteNonQuery();
-                    }
+                    string query = "IF EXISTS (SELECT 1 FROM cart_tbl WHERE Cart_Id = @Cid AND User_Id = @Uid AND Quantity > 1) " +
+                                   "UPDATE cart_tbl SET Quantity = Quantity - 1 WHERE Cart_Id = @Cid AND User_Id = @Uid " +
+                                   "ELSE DELETE FROM cart_tbl WHERE Cart_Id = @Cid AND User_Id = @Uid";
+                    cmd = new SqlCommand(query, con);
+                    cmd.Parameters.AddWithValue("@Cid", cartId);
+                    cmd.Parameters.AddWithValue("@Uid", uid);
+                    cmd.ExecuteNonQuery();
                 }
 
+                con.Close();
                 fillcart();
             }
-            catch (Exception)
+            catch
             {
                 lblMsg.Text = "Unable to update cart.";
                 lblMsg.ForeColor = System.Drawing.Color.Red;
-            }
-            finally
-            {
-                if (con != null && con.State == ConnectionState.Open)
-                {
-                    con.Close();
-                }
             }
         }
 

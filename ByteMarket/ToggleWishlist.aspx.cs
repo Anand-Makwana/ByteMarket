@@ -1,115 +1,111 @@
 using System;
+using System.Collections.Generic;
 using System.Configuration;
-using System.Data;
 using System.Data.SqlClient;
+using System.Web;
+using System.Web.Script.Serialization;
 using System.Web.UI;
 
 namespace ByteMarket
 {
     public partial class ToggleWishlist : Page
     {
-        SqlConnection con;
-        SqlCommand cmd;
-        SqlDataAdapter da;
-        DataSet ds;
         string s = ConfigurationManager.ConnectionStrings["dbstring"].ConnectionString;
-
-        void getcon()
-        {
-            con = new SqlConnection(s);
-            con.Open();
-        }
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            Response.ContentType = "application/json";
-
-            if (Session["uid"] == null)
+            if (Session["uid"] == null || !int.TryParse(Session["uid"].ToString(), out int uid))
             {
-                Response.Write("{\"status\":\"not_logged_in\",\"ids\":[]}");
-                Response.End();
+                SendJson(new { status = "not_logged_in", ids = new int[0] });
                 return;
             }
 
-            string uid = Session["uid"].ToString();
-            string pid = Request.QueryString["pid"];
-            string title = Request.QueryString["title"] ?? "Digital Product";
-            string category = Request.QueryString["category"] ?? "General";
-            string price = Request.QueryString["price"] ?? "19.00";
-
-            if (!string.IsNullOrEmpty(pid))
+            try
             {
-                try
+                using (SqlConnection con = new SqlConnection(s))
                 {
-                    getcon();
+                    con.Open();
 
-                    cmd = new SqlCommand("SELECT COUNT(*) FROM wishlist_tbl WHERE User_Id=" + uid + " AND Product_Id=" + pid, con);
-                    int count = Convert.ToInt32(cmd.ExecuteScalar());
-
-                    if (count > 0)
+                    if (int.TryParse(Request.QueryString["pid"], out int pid))
                     {
-                        cmd = new SqlCommand("DELETE FROM wishlist_tbl WHERE User_Id=" + uid + " AND Product_Id=" + pid, con);
-                        cmd.ExecuteNonQuery();
+                        string title = Request.QueryString["title"] ?? "Digital Product";
+                        string category = Request.QueryString["category"] ?? "General";
+                        if (!decimal.TryParse(Request.QueryString["price"], out decimal price) || price <= 0)
+                            price = 19.00m;
 
-                        cmd = new SqlCommand("SELECT COUNT(*) FROM wishlist_tbl WHERE User_Id=" + uid, con);
-                        int total = Convert.ToInt32(cmd.ExecuteScalar());
+                        int exists;
+                        using (SqlCommand checkCmd = new SqlCommand("SELECT COUNT(*) FROM wishlist_tbl WHERE User_Id = @Uid AND Product_Id = @Pid", con))
+                        {
+                            checkCmd.Parameters.AddWithValue("@Uid", uid);
+                            checkCmd.Parameters.AddWithValue("@Pid", pid);
+                            exists = Convert.ToInt32(checkCmd.ExecuteScalar());
+                        }
 
-                        Response.Write("{\"status\":\"removed\", \"total\":" + total + "}");
+                        string status;
+                        if (exists > 0)
+                        {
+                            using (SqlCommand delCmd = new SqlCommand("DELETE FROM wishlist_tbl WHERE User_Id = @Uid AND Product_Id = @Pid", con))
+                            {
+                                delCmd.Parameters.AddWithValue("@Uid", uid);
+                                delCmd.Parameters.AddWithValue("@Pid", pid);
+                                delCmd.ExecuteNonQuery();
+                            }
+                            status = "removed";
+                        }
+                        else
+                        {
+                            using (SqlCommand insCmd = new SqlCommand("INSERT INTO wishlist_tbl (User_Id, Product_Id, Title, Category, Price) VALUES (@Uid, @Pid, @Title, @Cat, @Price)", con))
+                            {
+                                insCmd.Parameters.AddWithValue("@Uid", uid);
+                                insCmd.Parameters.AddWithValue("@Pid", pid);
+                                insCmd.Parameters.AddWithValue("@Title", title);
+                                insCmd.Parameters.AddWithValue("@Cat", category);
+                                insCmd.Parameters.AddWithValue("@Price", price);
+                                insCmd.ExecuteNonQuery();
+                            }
+                            status = "added";
+                        }
+
+                        int total;
+                        using (SqlCommand countCmd = new SqlCommand("SELECT COUNT(*) FROM wishlist_tbl WHERE User_Id = @Uid", con))
+                        {
+                            countCmd.Parameters.AddWithValue("@Uid", uid);
+                            total = Convert.ToInt32(countCmd.ExecuteScalar());
+                        }
+
+                        SendJson(new { status, total });
                     }
                     else
                     {
-                        cmd = new SqlCommand("INSERT INTO wishlist_tbl (User_Id, Product_Id, Title, Category, Price) VALUES (" + uid + ", " + pid + ", '" + title.Replace("'", "''") + "', '" + category.Replace("'", "''") + "', " + price + ")", con);
-                        cmd.ExecuteNonQuery();
+                        List<int> ids = new List<int>();
+                        using (SqlCommand listCmd = new SqlCommand("SELECT Product_Id FROM wishlist_tbl WHERE User_Id = @Uid", con))
+                        {
+                            listCmd.Parameters.AddWithValue("@Uid", uid);
+                            using (SqlDataReader dr = listCmd.ExecuteReader())
+                            {
+                                while (dr.Read())
+                                    ids.Add(Convert.ToInt32(dr["Product_Id"]));
+                            }
+                        }
 
-                        cmd = new SqlCommand("SELECT COUNT(*) FROM wishlist_tbl WHERE User_Id=" + uid, con);
-                        int total = Convert.ToInt32(cmd.ExecuteScalar());
-
-                        Response.Write("{\"status\":\"added\", \"total\":" + total + "}");
+                        SendJson(new { status = "success", total = ids.Count, ids });
                     }
                 }
-                catch (Exception ex)
-                {
-                    Response.Write("{\"status\":\"error\"}");
-                }
-                finally
-                {
-                    if (con != null) con.Close();
-                }
             }
-            else
+            catch
             {
-                // Return total count and list of active product IDs for this user
-                try
-                {
-                    getcon();
-                    cmd = new SqlCommand("SELECT Product_Id FROM wishlist_tbl WHERE User_Id=" + uid, con);
-                    da = new SqlDataAdapter(cmd);
-                    ds = new DataSet();
-                    da.Fill(ds);
-
-                    System.Text.StringBuilder sb = new System.Text.StringBuilder();
-                    sb.Append("[");
-                    for (int i = 0; i < ds.Tables[0].Rows.Count; i++)
-                    {
-                        if (i > 0) sb.Append(",");
-                        sb.Append(ds.Tables[0].Rows[i]["Product_Id"].ToString());
-                    }
-                    sb.Append("]");
-
-                    int total = ds.Tables[0].Rows.Count;
-                    Response.Write("{\"status\":\"success\", \"total\":" + total + ", \"ids\":" + sb.ToString() + "}");
-                }
-                catch (Exception)
-                {
-                    Response.Write("{\"status\":\"error\", \"ids\":[]}");
-                }
-                finally
-                {
-                    if (con != null) con.Close();
-                }
+                SendJson(new { status = "error", ids = new int[0] });
             }
+        }
 
-            Response.End();
+        void SendJson(object payload)
+        {
+            Response.Clear();
+            Response.ContentType = "application/json";
+            Response.Write(new JavaScriptSerializer().Serialize(payload));
+            Response.Flush();
+            Response.SuppressContent = true;
+            HttpContext.Current.ApplicationInstance.CompleteRequest();
         }
     }
 }
